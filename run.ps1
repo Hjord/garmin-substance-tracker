@@ -39,6 +39,6 @@ if (-not $simulator) {
 
 # Deploy to simulator
 Write-Host "Deploying to $DEVICE..." -ForegroundColor Cyan
-Start-Process -FilePath "$SDK\bin\monkeydo.bat" -ArgumentList @($OUTPUT, $DEVICE) -Wait -NoNewWindow
+& "$SDK\bin\monkeydo.bat" $OUTPUT $DEVICE
 
 Write-Host "Done! App is running in simulator." -ForegroundColor Green
