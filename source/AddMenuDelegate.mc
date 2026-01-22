@@ -8,13 +8,6 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     //! Reference to the caffeine model
     private var _model;
-    
-    //! Preset amounts in mg
-    private const AMOUNT_ESPRESSO = 64.0;
-    private const AMOUNT_COFFEE = 95.0;
-    private const AMOUNT_TEA = 47.0;
-    private const AMOUNT_SODA = 40.0;
-    private const AMOUNT_ENERGY = 150.0;
 
     //! Constructor
     //! @param model The caffeine data model
@@ -28,15 +21,15 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
         
         if (id == :espresso) {
-            confirmAdd(AMOUNT_ESPRESSO, "Espresso");
+            confirmAdd(Config.DRINK_ESPRESSO_MG, Config.DRINK_ESPRESSO_NAME);
         } else if (id == :coffee) {
-            confirmAdd(AMOUNT_COFFEE, "Coffee");
+            confirmAdd(Config.DRINK_COFFEE_MG, Config.DRINK_COFFEE_NAME);
         } else if (id == :tea) {
-            confirmAdd(AMOUNT_TEA, "Tea");
+            confirmAdd(Config.DRINK_TEA_MG, Config.DRINK_TEA_NAME);
         } else if (id == :soda) {
-            confirmAdd(AMOUNT_SODA, "Soda");
+            confirmAdd(Config.DRINK_SODA_MG, Config.DRINK_SODA_NAME);
         } else if (id == :energy) {
-            confirmAdd(AMOUNT_ENERGY, "Energy Drink");
+            confirmAdd(Config.DRINK_ENERGY_MG, Config.DRINK_ENERGY_NAME);
         } else if (id == :custom) {
             openCustomPicker();
         } else if (id == :undo) {
@@ -62,7 +55,13 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     //! Open custom amount picker (Black background view)
     private function openCustomPicker() {
-        var view = new CustomNumberPickerView(100, 0, 500, 5, "Amount (mg)");
+        var view = new CustomNumberPickerView(
+            Config.CUSTOM_AMOUNT_DEFAULT, 
+            Config.CUSTOM_AMOUNT_MIN, 
+            Config.CUSTOM_AMOUNT_MAX, 
+            Config.CUSTOM_AMOUNT_STEP, 
+            "Amount (mg)"
+        );
         var delegate = new CustomNumberPickerDelegate(view, method(:onCustomAmountPicked));
         WatchUi.pushView(view, delegate, WatchUi.SLIDE_UP);
     }

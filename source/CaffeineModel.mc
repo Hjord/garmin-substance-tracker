@@ -13,17 +13,6 @@ class CaffeineModel {
     // Storage keys
     private const STORAGE_LOGS_KEY = "caffeine_logs";
     private const STORAGE_SETTINGS_KEY = "user_settings";
-    
-    // Default values
-    public const DEFAULT_HALF_LIFE = 5.0;           // hours
-    public const DEFAULT_SLEEP_THRESHOLD = 0.5;     // mg/L (Concentration)
-    public const DEFAULT_OPTIMAL_THRESHOLD = 200.0; // mg (Total)
-    public const DEFAULT_MAX_THRESHOLD = 400.0;     // mg
-    public const DEFAULT_WEIGHT = 70.0;             // kg
-    public const VOLUME_OF_DISTRIBUTION = 0.6;      // L/kg
-    
-    // Prune logs older than this (hours)
-    private const LOG_RETENTION_HOURS = 48;
 
     //! Caffeine log entries: Array of [timestamp, mg]
     private var _logs;
@@ -62,10 +51,10 @@ class CaffeineModel {
             _settings = stored;
         } else {
             _settings = {
-                "half_life" => DEFAULT_HALF_LIFE,
-                "sleep_threshold" => DEFAULT_SLEEP_THRESHOLD,
-                "optimal_threshold" => DEFAULT_OPTIMAL_THRESHOLD,
-                "max_threshold" => DEFAULT_MAX_THRESHOLD,
+                "half_life" => Config.DEFAULT_HALF_LIFE,
+                "sleep_threshold" => Config.DEFAULT_SLEEP_THRESHOLD,
+                "optimal_threshold" => Config.DEFAULT_OPTIMAL_THRESHOLD,
+                "max_threshold" => Config.DEFAULT_MAX_THRESHOLD,
                 "show_concentration" => true
             };
         }
@@ -121,7 +110,7 @@ class CaffeineModel {
         }
         
         var now = Time.now().value();
-        var cutoff = now - (LOG_RETENTION_HOURS * 3600);
+        var cutoff = now - (Config.LOG_RETENTION_HOURS * 3600);
         var pruned = [];
         
         for (var i = 0; i < _logs.size(); i++) {
@@ -180,7 +169,7 @@ class CaffeineModel {
         if (_settings != null && _settings.hasKey("half_life")) {
             return _settings["half_life"];
         }
-        return DEFAULT_HALF_LIFE;
+        return Config.DEFAULT_HALF_LIFE;
     }
 
     //! Set half-life
@@ -194,7 +183,7 @@ class CaffeineModel {
 
     //! Get sleep threshold setting (mg)
     function getSleepThreshold() {
-        var val = DEFAULT_SLEEP_THRESHOLD;
+        var val = Config.DEFAULT_SLEEP_THRESHOLD;
         if (_settings != null && _settings.hasKey("sleep_threshold")) {
             val = _settings["sleep_threshold"];
         }
@@ -203,7 +192,7 @@ class CaffeineModel {
         // Convert to total mg for graph/calc
         if (val <= 10.0) {
             var weight = getUserWeight();
-            return val * weight * VOLUME_OF_DISTRIBUTION;
+            return val * weight * Config.VOLUME_OF_DISTRIBUTION;
         }
         return val;
     }
@@ -213,7 +202,7 @@ class CaffeineModel {
         if (_settings != null && _settings.hasKey("sleep_threshold")) {
             return _settings["sleep_threshold"];
         }
-        return DEFAULT_SLEEP_THRESHOLD;
+        return Config.DEFAULT_SLEEP_THRESHOLD;
     }
 
     //! Set sleep threshold
@@ -230,7 +219,7 @@ class CaffeineModel {
         if (_settings != null && _settings.hasKey("optimal_threshold")) {
             return _settings["optimal_threshold"];
         }
-        return DEFAULT_OPTIMAL_THRESHOLD;
+        return Config.DEFAULT_OPTIMAL_THRESHOLD;
     }
 
     //! Set optimal threshold
@@ -247,7 +236,7 @@ class CaffeineModel {
         if (_settings != null && _settings.hasKey("max_threshold")) {
             return _settings["max_threshold"];
         }
-        return DEFAULT_MAX_THRESHOLD;
+        return Config.DEFAULT_MAX_THRESHOLD;
     }
 
     //! Set max threshold
@@ -327,7 +316,7 @@ class CaffeineModel {
     //! @param totalMg Total caffeine in mg
     function getConcentration(totalMg) {
         var weight = getUserWeight();
-        var volumeOfDistribution = weight * VOLUME_OF_DISTRIBUTION;
+        var volumeOfDistribution = weight * Config.VOLUME_OF_DISTRIBUTION;
         return totalMg / volumeOfDistribution;
     }
 
@@ -343,7 +332,7 @@ class CaffeineModel {
             // Garmin stores weight in grams
             return profile.weight.toFloat() / 1000.0;
         }
-        return DEFAULT_WEIGHT;
+        return Config.DEFAULT_WEIGHT;
     }
 
     //! Calculate when caffeine will drop below sleep threshold

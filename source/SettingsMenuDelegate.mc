@@ -38,19 +38,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     //! Fast (3h), Medium (5h), Slow (7h)
     private function cycleMetabolism(item) {
         var current = _model.getHalfLife();
-        var newVal = 5.0; // Default Medium
-        var label = "Medium (5h)";
-        
-        if (current >= 4.5 && current <= 5.5) {
-            newVal = 3.0; 
-            label = "Fast (3h)";
-        } else if (current <= 3.5) {
-            newVal = 7.0; 
-            label = "Slow (7h)";
-        } else {
-            newVal = 5.0; 
-            label = "Medium (5h)";
-        }
+        var newVal = Config.getNextMetabolism(current);
+        var label = Config.getMetabolismLabel(newVal);
         
         _model.setHalfLife(newVal);
         item.setSubLabel(label);
@@ -63,12 +52,8 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
         
         // Convert to concentration if stored as mg (legacy/default)
         if (raw > 10.0) {
-            var weight = 70.0; // Default
-            // We should get actual weight if possible, but accessing private model helper?
-            // Model doesn't expose getUserWeight publicly? 
-            // We can assume 70 for UI init, or add public getter.
-            // Let's assume raw/42 roughly.
-            conc = raw / 42.0; 
+            // Assume weight of 70kg for conversion
+            conc = raw / (Config.DEFAULT_WEIGHT * Config.VOLUME_OF_DISTRIBUTION); 
         }
         
         var view = new DecimalPickerView(conc, "Sleep Thr (mg/L)");
@@ -87,7 +72,13 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     private function openOptimalThresholdPicker(item) {
         var val = _model.getOptimalThreshold();
         // Use custom number picker (Black BG)
-        var view = new CustomNumberPickerView(val, 0, 600, 10, "Opt Thr (mg)");
+        var view = new CustomNumberPickerView(
+            val, 
+            Config.OPTIMAL_THRESHOLD_MIN, 
+            Config.OPTIMAL_THRESHOLD_MAX, 
+            Config.OPTIMAL_THRESHOLD_STEP, 
+            "Opt Thr (mg)"
+        );
         var delegate = new CustomNumberPickerDelegate(view, new OptimalThresholdCallback(self, item));
         WatchUi.pushView(view, delegate, WatchUi.SLIDE_UP);
     }
@@ -100,7 +91,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     //! Cycle max threshold through preset values
     private function cycleMaxThreshold(item) {
         var current = _model.getMaxThreshold();
-        var values = [200.0, 300.0, 400.0, 500.0, 600.0];
+        var values = Config.MAX_THRESHOLD_VALUES;
         var nextIdx = 0;
         
         for (var i = 0; i < values.size(); i++) {

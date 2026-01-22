@@ -17,11 +17,11 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :add_drink) {
             // Open the Add Drink menu (previously the main select action)
             var menu = new WatchUi.Menu2({:title => "Add Caffeine"});
-            menu.addItem(new WatchUi.MenuItem("Espresso (64mg)", null, :espresso, {}));
-            menu.addItem(new WatchUi.MenuItem("Coffee (95mg)", null, :coffee, {}));
-            menu.addItem(new WatchUi.MenuItem("Tea (47mg)", null, :tea, {}));
-            menu.addItem(new WatchUi.MenuItem("Soda (40mg)", null, :soda, {}));
-            menu.addItem(new WatchUi.MenuItem("Energy Drink (150mg)", null, :energy, {}));
+            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_ESPRESSO_NAME, Config.DRINK_ESPRESSO_MG), null, :espresso, {}));
+            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_COFFEE_NAME, Config.DRINK_COFFEE_MG), null, :coffee, {}));
+            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_TEA_NAME, Config.DRINK_TEA_MG), null, :tea, {}));
+            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_SODA_NAME, Config.DRINK_SODA_MG), null, :soda, {}));
+            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_ENERGY_NAME, Config.DRINK_ENERGY_MG), null, :energy, {}));
             menu.addItem(new WatchUi.MenuItem("Custom Amount", null, :custom, {}));
             menu.addItem(new WatchUi.MenuItem("Undo Last", null, :undo, {}));
             
@@ -59,9 +59,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             
             // Format metabolism string (Fast/Medium/Slow)
             var halfLife = _model.getHalfLife();
-            var metaStr = "Medium (5h)";
-            if (halfLife <= 3.5) { metaStr = "Fast (3h)"; }
-            else if (halfLife >= 6.5) { metaStr = "Slow (7h)"; }
+            var metaStr = Config.getMetabolismLabel(halfLife);
             
             menu.addItem(new WatchUi.MenuItem("Caffeine Half-Life", metaStr, :metabolism, {}));
             menu.addItem(new WatchUi.MenuItem("Sleep Threshold", _model.getSleepThreshold().format("%.0f") + " mg", :sleep_threshold, {}));
@@ -69,7 +67,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             menu.addItem(new WatchUi.MenuItem("Max Threshold", _model.getMaxThreshold().format("%.0f") + " mg", :max_threshold, {}));
             menu.addItem(new WatchUi.MenuItem("Display Units", _model.getShowConcentration() ? "mg/l" : "mg", :units, {}));
             menu.addItem(new WatchUi.MenuItem("Clear All Data", null, :clear_data, {}));
-            menu.addItem(new WatchUi.MenuItem("Version", "1.0.0", :version, {})); // Version info
+            menu.addItem(new WatchUi.MenuItem("Version", Config.APP_VERSION, :version, {})); // Version info
             
             WatchUi.pushView(menu, new SettingsMenuDelegate(_model), WatchUi.SLIDE_UP);
         }

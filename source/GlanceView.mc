@@ -10,20 +10,6 @@ using Toybox.UserProfile;
 (:glance)
 class CaffeineGlanceView extends WatchUi.GlanceView {
 
-    //! Colors
-    private const COLOR_BACKGROUND = Graphics.COLOR_BLACK;
-    private const COLOR_TEXT = Graphics.COLOR_WHITE;
-    private const COLOR_GAUGE_GREEN = Graphics.COLOR_GREEN;
-    private const COLOR_GAUGE_RED = Graphics.COLOR_RED;
-    private const COLOR_GAUGE_BORDER = Graphics.COLOR_LT_GRAY;
-    
-    // Default values
-    private const DEFAULT_HALF_LIFE = 5.0;
-    private const DEFAULT_SLEEP_THRESHOLD = 50.0;
-    private const DEFAULT_MAX_THRESHOLD = 400.0;
-    private const DEFAULT_WEIGHT = 70.0;
-    private const VOLUME_OF_DISTRIBUTION = 0.6;
-
     //! Constructor
     function initialize() {
         GlanceView.initialize();
@@ -35,7 +21,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         var height = dc.getHeight();
         
         // Clear background
-        dc.setColor(COLOR_BACKGROUND, COLOR_BACKGROUND);
+        dc.setColor(Config.COLOR_BACKGROUND, Config.COLOR_BACKGROUND);
         dc.clear();
         
         var font = Graphics.FONT_XTINY;
@@ -58,7 +44,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         var levelText = "Caffeine - " + formatLevel(currentLevel);
         
         // Draw level text
-        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Config.COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         dc.drawText(textX, textY, font, levelText, Graphics.TEXT_JUSTIFY_LEFT);
         
         // Draw gauge bar
@@ -73,7 +59,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         }
         
         var settings = Storage.getValue("user_settings");
-        var halfLife = DEFAULT_HALF_LIFE;
+        var halfLife = Config.DEFAULT_HALF_LIFE;
         if (settings != null && settings instanceof Dictionary && settings.hasKey("half_life")) {
             halfLife = settings["half_life"];
         }
@@ -110,12 +96,12 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
     private function formatLevel(mg) {
         var showConcentration = getSettingOrDefault("show_concentration", true);
         if (showConcentration) {
-            var weight = DEFAULT_WEIGHT;
+            var weight = Config.DEFAULT_WEIGHT;
             var profile = UserProfile.getProfile();
             if (profile != null && profile.weight != null) {
                 weight = profile.weight.toFloat() / 1000.0;
             }
-            var conc = mg / (weight * VOLUME_OF_DISTRIBUTION);
+            var conc = mg / (weight * Config.VOLUME_OF_DISTRIBUTION);
             return conc.format("%.1f") + " mg/l";
         } else {
             return mg.format("%.0f") + " mg";
@@ -124,8 +110,8 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
 
     //! Draw the horizontal gauge bar
     private function drawGaugeBar(dc, x, y, width, height, currentLevel) {
-        var maxThreshold = getSettingOrDefault("max_threshold", DEFAULT_MAX_THRESHOLD);
-        var sleepThreshold = getSettingOrDefault("sleep_threshold", DEFAULT_SLEEP_THRESHOLD);
+        var maxThreshold = getSettingOrDefault("max_threshold", Config.DEFAULT_MAX_THRESHOLD);
+        var sleepThreshold = getSettingOrDefault("sleep_threshold", Config.DEFAULT_SLEEP_THRESHOLD);
         
         // Calculate fill percentage
         var fillPercent = currentLevel / maxThreshold;
@@ -138,22 +124,22 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         var sleepX = x + (width * sleepPercent).toNumber();
         
         // Draw gauge background/border
-        dc.setColor(COLOR_GAUGE_BORDER, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(Config.COLOR_GAUGE_BORDER, Graphics.COLOR_TRANSPARENT);
         dc.drawRectangle(x, y, width, height);
         
         // Draw fill - green up to sleep threshold, red above
         if (fillWidth > 0) {
             if (currentLevel <= sleepThreshold) {
-                dc.setColor(COLOR_GAUGE_GREEN, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Config.COLOR_GAUGE_OK, Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(x + 1, y + 1, fillWidth - 2, height - 2);
             } else {
                 var greenWidth = (width * sleepPercent).toNumber();
-                dc.setColor(COLOR_GAUGE_GREEN, Graphics.COLOR_TRANSPARENT);
+                dc.setColor(Config.COLOR_GAUGE_OK, Graphics.COLOR_TRANSPARENT);
                 dc.fillRectangle(x + 1, y + 1, greenWidth - 1, height - 2);
                 
                 var redWidth = fillWidth - greenWidth;
                 if (redWidth > 0) {
-                    dc.setColor(COLOR_GAUGE_RED, Graphics.COLOR_TRANSPARENT);
+                    dc.setColor(Config.COLOR_GAUGE_WARNING, Graphics.COLOR_TRANSPARENT);
                     dc.fillRectangle(x + greenWidth, y + 1, redWidth - 1, height - 2);
                 }
             }
