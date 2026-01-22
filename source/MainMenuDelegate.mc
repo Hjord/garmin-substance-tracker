@@ -17,11 +17,14 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id == :add_drink) {
             // Open the Add Drink menu (previously the main select action)
             var menu = new WatchUi.Menu2({:title => "Add Caffeine"});
-            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_ESPRESSO_NAME, Config.DRINK_ESPRESSO_MG), null, :espresso, {}));
-            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_COFFEE_NAME, Config.DRINK_COFFEE_MG), null, :coffee, {}));
-            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_TEA_NAME, Config.DRINK_TEA_MG), null, :tea, {}));
-            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_SODA_NAME, Config.DRINK_SODA_MG), null, :soda, {}));
-            menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(Config.DRINK_ENERGY_NAME, Config.DRINK_ENERGY_MG), null, :energy, {}));
+            
+            // Add drinks dynamically from Config
+            var drinks = Config.DRINK_MENU;
+            for (var i = 0; i < drinks.size(); i++) {
+                var d = drinks[i];
+                menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(d[:name], d[:mg]), null, d[:id], {}));
+            }
+            
             menu.addItem(new WatchUi.MenuItem("Custom Amount", null, :custom, {}));
             menu.addItem(new WatchUi.MenuItem("Undo Last", null, :undo, {}));
             

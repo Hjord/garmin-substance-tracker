@@ -20,20 +20,23 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item) {
         var id = item.getId();
         
-        if (id == :espresso) {
-            confirmAdd(Config.DRINK_ESPRESSO_MG, Config.DRINK_ESPRESSO_NAME);
-        } else if (id == :coffee) {
-            confirmAdd(Config.DRINK_COFFEE_MG, Config.DRINK_COFFEE_NAME);
-        } else if (id == :tea) {
-            confirmAdd(Config.DRINK_TEA_MG, Config.DRINK_TEA_NAME);
-        } else if (id == :soda) {
-            confirmAdd(Config.DRINK_SODA_MG, Config.DRINK_SODA_NAME);
-        } else if (id == :energy) {
-            confirmAdd(Config.DRINK_ENERGY_MG, Config.DRINK_ENERGY_NAME);
-        } else if (id == :custom) {
+        // Handle special menu items first
+        if (id == :custom) {
             openCustomPicker();
+            return;
         } else if (id == :undo) {
             handleUndo();
+            return;
+        }
+        
+        // Check dynamic drink list
+        var drinks = Config.DRINK_MENU;
+        for (var i = 0; i < drinks.size(); i++) {
+            var d = drinks[i];
+            if (id == d[:id]) {
+                confirmAdd(d[:mg], d[:name]);
+                return;
+            }
         }
     }
 

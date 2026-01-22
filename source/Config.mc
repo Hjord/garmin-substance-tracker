@@ -67,28 +67,16 @@ module Config {
     const METABOLISM_SLOW_LOWER = 6.5;
 
     // ==================== Drink Definitions ====================
-    //! Each drink: [id, name, caffeine_mg]
-    //! id is used for menu item identification
     
-    const DRINK_ESPRESSO_ID = :espresso;
-    const DRINK_ESPRESSO_NAME = "Espresso";
-    const DRINK_ESPRESSO_MG = 64.0;
-    
-    const DRINK_COFFEE_ID = :coffee;
-    const DRINK_COFFEE_NAME = "Coffee";
-    const DRINK_COFFEE_MG = 95.0;
-    
-    const DRINK_TEA_ID = :tea;
-    const DRINK_TEA_NAME = "Tea";
-    const DRINK_TEA_MG = 47.0;
-    
-    const DRINK_SODA_ID = :soda;
-    const DRINK_SODA_NAME = "Soda";
-    const DRINK_SODA_MG = 40.0;
-    
-    const DRINK_ENERGY_ID = :energy;
-    const DRINK_ENERGY_NAME = "Energy Drink";
-    const DRINK_ENERGY_MG = 150.0;
+    //! Drink Menu Definitions
+    //! To add a new drink, simply append to this array
+    const DRINK_MENU = [
+        { :id => :espresso, :name => "Espresso",     :mg => 64.0 },
+        { :id => :coffee,   :name => "Coffee",       :mg => 95.0 },
+        { :id => :tea,      :name => "Tea",          :mg => 47.0 },
+        { :id => :soda,     :name => "Soda",         :mg => 40.0 },
+        { :id => :energy,   :name => "Energy Drink", :mg => 150.0 }
+    ];
 
     // ==================== UI Colors ====================
     
