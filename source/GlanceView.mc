@@ -16,7 +16,6 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
     private const COLOR_GAUGE_GREEN = Graphics.COLOR_GREEN;
     private const COLOR_GAUGE_RED = Graphics.COLOR_RED;
     private const COLOR_GAUGE_BORDER = Graphics.COLOR_LT_GRAY;
-    private const COLOR_COFFEE_CUP = 0xD2691E; // Coffee brown
     
     // Default values
     private const DEFAULT_HALF_LIFE = 5.0;
@@ -39,18 +38,12 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         dc.setColor(COLOR_BACKGROUND, COLOR_BACKGROUND);
         dc.clear();
         
-        // Layout constants
-        var iconSize = 30;
-        var iconX = 10;
-        var iconY = height / 2;
-        var textX = iconX + iconSize + 10;
+        // Layout constants - no icon, text starts from left
+        var textX = 10;
         var gaugeX = textX;
         var gaugeWidth = width - gaugeX - 10;
         var gaugeHeight = 12;
-        var gaugeY = height / 2 + 8;
-        
-        // Draw coffee cup icon
-        drawCoffeeCup(dc, iconX, iconY - iconSize / 2, iconSize);
+        var gaugeY = height / 2 + 14;
         
         // Get current level from storage directly
         var currentLevel = getCurrentLevelFromStorage();
@@ -58,7 +51,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         
         // Draw level text
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(textX, height / 2 - 12, Graphics.FONT_GLANCE, levelText, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(textX, height / 2 - 8, Graphics.FONT_XTINY, levelText, Graphics.TEXT_JUSTIFY_LEFT);
         
         // Draw gauge bar
         drawGaugeBar(dc, gaugeX, gaugeY, gaugeWidth, gaugeHeight, currentLevel);
@@ -119,46 +112,6 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         } else {
             return mg.format("%.0f") + " mg";
         }
-    }
-
-    //! Draw a simple coffee cup icon programmatically
-    private function drawCoffeeCup(dc, x, y, size) {
-        // Cup body (rectangle with rounded bottom)
-        var cupWidth = size * 0.7;
-        var cupHeight = size * 0.6;
-        var cupX = x;
-        var cupY = y + size * 0.2;
-        
-        dc.setColor(COLOR_COFFEE_CUP, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(cupX, cupY, cupWidth, cupHeight, 3);
-        
-        // Cup handle (arc on the right side)
-        var handleX = cupX + cupWidth - 2;
-        var handleY = cupY + cupHeight / 4;
-        var handleWidth = size * 0.25;
-        var handleHeight = cupHeight / 2;
-        
-        dc.setColor(COLOR_COFFEE_CUP, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(2);
-        dc.drawArc(handleX + handleWidth / 2, handleY + handleHeight / 2, handleWidth / 2, Graphics.ARC_CLOCKWISE, 270, 90);
-        dc.setPenWidth(1);
-        
-        // Steam lines above the cup
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        var steamX1 = cupX + cupWidth * 0.3;
-        var steamX2 = cupX + cupWidth * 0.6;
-        var steamY = cupY - 2;
-        
-        dc.drawLine(steamX1, steamY, steamX1 - 2, steamY - 5);
-        dc.drawLine(steamX1 - 2, steamY - 5, steamX1 + 2, steamY - 10);
-        
-        dc.drawLine(steamX2, steamY, steamX2 + 2, steamY - 5);
-        dc.drawLine(steamX2 + 2, steamY - 5, steamX2 - 2, steamY - 10);
-        
-        // Saucer/plate under the cup
-        dc.setColor(COLOR_COFFEE_CUP, Graphics.COLOR_TRANSPARENT);
-        var saucerY = cupY + cupHeight;
-        dc.fillRoundedRectangle(cupX - 3, saucerY, cupWidth + 6, 4, 2);
     }
 
     //! Draw the horizontal gauge bar
