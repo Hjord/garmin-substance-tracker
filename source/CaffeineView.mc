@@ -26,7 +26,8 @@ class CaffeineView extends WatchUi.View {
     private const COLOR_CURVE = Graphics.COLOR_ORANGE;
     private const COLOR_CURVE_PROJECTION = Graphics.COLOR_YELLOW;
     private const COLOR_MAX_LINE = Graphics.COLOR_RED;
-    private const COLOR_OPT_LINE = Graphics.COLOR_GREEN;
+    private const COLOR_OPTIMAL_LINE = Graphics.COLOR_BLUE; // New optimal line
+    private const COLOR_OPT_LINE = Graphics.COLOR_GREEN; // Renamed to Sleep line conceptually
     private const COLOR_NOW_LINE = Graphics.COLOR_BLUE;
     private const COLOR_TEXT = Graphics.COLOR_WHITE;
 
@@ -196,13 +197,22 @@ class CaffeineView extends WatchUi.View {
             dc.drawText(left - 2, maxY_pos, Graphics.FONT_XTINY, "Max", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         
+        // Optimal threshold line (blue)
+        var optimalThreshold = _model.getOptimalThreshold();
+        var optY_pos = bottom - (optimalThreshold / maxY * graphHeight).toNumber();
+        if (optY_pos >= top && optY_pos <= bottom) {
+            dc.setColor(COLOR_OPTIMAL_LINE, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(left, optY_pos, right, optY_pos);
+            dc.drawText(left - 2, optY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        
         // Sleep threshold line (green)
         var sleepThreshold = _model.getSleepThreshold();
         var sleepY_pos = bottom - (sleepThreshold / maxY * graphHeight).toNumber();
         if (sleepY_pos >= top && sleepY_pos <= bottom) {
             dc.setColor(COLOR_OPT_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, sleepY_pos, right, sleepY_pos);
-            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, "Slp", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 

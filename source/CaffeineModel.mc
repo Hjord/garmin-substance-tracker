@@ -16,7 +16,8 @@ class CaffeineModel {
     
     // Default values
     public const DEFAULT_HALF_LIFE = 5.0;           // hours
-    public const DEFAULT_SLEEP_THRESHOLD = 50.0;    // mg
+    public const DEFAULT_SLEEP_THRESHOLD = 0.5;     // mg/L (Concentration)
+    public const DEFAULT_OPTIMAL_THRESHOLD = 200.0; // mg (Total)
     public const DEFAULT_MAX_THRESHOLD = 400.0;     // mg
     public const DEFAULT_WEIGHT = 70.0;             // kg
     public const VOLUME_OF_DISTRIBUTION = 0.6;      // L/kg
@@ -63,6 +64,7 @@ class CaffeineModel {
             _settings = {
                 "half_life" => DEFAULT_HALF_LIFE,
                 "sleep_threshold" => DEFAULT_SLEEP_THRESHOLD,
+                "optimal_threshold" => DEFAULT_OPTIMAL_THRESHOLD,
                 "max_threshold" => DEFAULT_MAX_THRESHOLD,
                 "show_concentration" => true
             };
@@ -192,6 +194,22 @@ class CaffeineModel {
 
     //! Get sleep threshold setting (mg)
     function getSleepThreshold() {
+        var val = DEFAULT_SLEEP_THRESHOLD;
+        if (_settings != null && _settings.hasKey("sleep_threshold")) {
+            val = _settings["sleep_threshold"];
+        }
+        
+        // If value is small (<= 10.0), assume it's concentration (mg/L)
+        // Convert to total mg for graph/calc
+        if (val <= 10.0) {
+            var weight = getUserWeight();
+            return val * weight * VOLUME_OF_DISTRIBUTION;
+        }
+        return val;
+    }
+    
+    //! Get raw sleep threshold setting (mg or mg/L)
+    function getRawSleepThreshold() {
         if (_settings != null && _settings.hasKey("sleep_threshold")) {
             return _settings["sleep_threshold"];
         }
@@ -199,11 +217,28 @@ class CaffeineModel {
     }
 
     //! Set sleep threshold
-    function setSleepThreshold(mg) {
+    function setSleepThreshold(val) {
         if (_settings == null) {
             loadSettings();
         }
-        _settings["sleep_threshold"] = mg;
+        _settings["sleep_threshold"] = val;
+        saveSettings();
+    }
+
+    //! Get optimal threshold setting (mg)
+    function getOptimalThreshold() {
+        if (_settings != null && _settings.hasKey("optimal_threshold")) {
+            return _settings["optimal_threshold"];
+        }
+        return DEFAULT_OPTIMAL_THRESHOLD;
+    }
+
+    //! Set optimal threshold
+    function setOptimalThreshold(mg) {
+        if (_settings == null) {
+            loadSettings();
+        }
+        _settings["optimal_threshold"] = mg;
         saveSettings();
     }
 
@@ -348,7 +383,7 @@ class CaffeineModel {
     function formatLevel(mg) {
         if (getShowConcentration()) {
             var conc = getConcentration(mg);
-            return conc.format("%.2f") + " mg/l";
+            return conc.format("%.1f") + " mg/l";
         } else {
             return mg.format("%.0f") + " mg";
         }
