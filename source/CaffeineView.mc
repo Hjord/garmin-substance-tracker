@@ -126,31 +126,19 @@ class CaffeineView extends WatchUi.View {
         var firstLogTime = _model.getFirstActiveLogTime();
         
         if (firstLogTime != null) {
-            // Start from first log rounded down to nearest 4h
+            // Start from first log rounded down to nearest 4h (Local Time aligned)
             var info = Gregorian.info(new Time.Moment(firstLogTime), Time.FORMAT_SHORT);
-            var roundedHour = (info.hour / 4) * 4;
             
-            var startMoment = Gregorian.moment({
-                :year => info.year,
-                :month => info.month,
-                :day => info.day,
-                :hour => roundedHour,
-                :minute => 0,
-                :second => 0
-            });
-            startTime = startMoment.value();
+            // Calculate how much time to subtract to get to the previous 4h boundary
+            var excessSeconds = info.sec + (info.min * 60) + ((info.hour % 4) * 3600);
+            
+            startTime = firstLogTime - excessSeconds;
         } else {
-            // Default: Midnight today
+            // Default: Midnight today (Local)
             var info = Gregorian.info(now, Time.FORMAT_SHORT);
-            var startMoment = Gregorian.moment({
-                :year => info.year,
-                :month => info.month,
-                :day => info.day,
-                :hour => 0,
-                :minute => 0,
-                :second => 0
-            });
-            startTime = startMoment.value();
+            var excessSeconds = info.sec + (info.min * 60) + (info.hour * 3600);
+            
+            startTime = nowTime - excessSeconds;
         }
         
         var endTime = startTime + (24 * 3600); // 24 hours later
