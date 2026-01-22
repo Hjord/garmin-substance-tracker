@@ -77,11 +77,16 @@ class CaffeineModel {
     //! Add a new caffeine entry
     //! @param timestamp Unix timestamp of consumption
     //! @param mg Amount of caffeine in mg
-    function addEntry(timestamp, mg) {
+    //! @param name Optional name of the drink
+    function addEntry(timestamp, mg, name) {
         if (_logs == null) {
             _logs = [];
         }
-        _logs.add([timestamp, mg]);
+        var entry = [timestamp, mg];
+        if (name != null) {
+            entry.add(name);
+        }
+        _logs.add(entry);
         saveLogs();
     }
 
@@ -90,6 +95,17 @@ class CaffeineModel {
     function removeLastEntry() {
         if (_logs != null && _logs.size() > 0) {
             _logs = _logs.slice(0, _logs.size() - 1);
+            saveLogs();
+            return true;
+        }
+        return false;
+    }
+
+    //! Remove entry at specific index
+    function deleteEntry(index) {
+        if (_logs != null && index >= 0 && index < _logs.size()) {
+            var item = _logs[index];
+            _logs.remove(item);
             saveLogs();
             return true;
         }

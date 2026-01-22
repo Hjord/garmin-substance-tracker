@@ -19,6 +19,7 @@ class CaffeineDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() {
         var menu = new WatchUi.Menu2({:title => "Menu"});
         menu.addItem(new WatchUi.MenuItem("Add Drink", null, :add_drink, {}));
+        menu.addItem(new WatchUi.MenuItem("History", null, :history, {}));
         menu.addItem(new WatchUi.MenuItem("Settings", null, :settings, {}));
         
         WatchUi.pushView(menu, new MainMenuDelegate(_model), WatchUi.SLIDE_UP);

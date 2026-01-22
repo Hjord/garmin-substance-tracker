@@ -1,4 +1,5 @@
 using Toybox.WatchUi;
+using Toybox.Time;
 
 //! Delegate for the main menu
 class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -25,6 +26,33 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             menu.addItem(new WatchUi.MenuItem("Undo Last", null, :undo, {}));
             
             WatchUi.pushView(menu, new AddMenuDelegate(_model), WatchUi.SLIDE_UP);
+        } else if (id == :history) {
+            var historyMenu = new WatchUi.Menu2({:title => "History"});
+            var logs = _model.getLogs();
+            
+            if (logs.size() == 0) {
+                historyMenu.addItem(new WatchUi.MenuItem("No entries", null, :none, {}));
+            } else {
+                for (var i = logs.size() - 1; i >= 0; i--) {
+                    var entry = logs[i];
+                    var ts = entry[0];
+                    var mg = entry[1];
+                    var name = (entry.size() > 2) ? entry[2] : "Drink";
+                    if (name == null) { name = "Drink"; }
+                    
+                    var info = Time.Gregorian.info(new Time.Moment(ts), Time.FORMAT_SHORT);
+                    var timeStr = info.hour.format("%02d") + ":" + info.min.format("%02d") + 
+                                  " (" + info.day + "/" + info.month + ")";
+                    
+                    historyMenu.addItem(new WatchUi.MenuItem(
+                        name + " " + mg.format("%.0f") + "mg",
+                        timeStr,
+                        i, // ID is index
+                        {}
+                    ));
+                }
+            }
+            WatchUi.pushView(historyMenu, new HistoryMenuDelegate(_model), WatchUi.SLIDE_UP);
         } else if (id == :settings) {
             // Open Settings menu
             var menu = new WatchUi.Menu2({:title => "Settings"});
