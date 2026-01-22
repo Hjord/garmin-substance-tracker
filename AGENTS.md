@@ -30,6 +30,8 @@ The project uses PowerShell scripts for build automation.
   2. Starts the Connect IQ Simulator (if not running).
   3. Pushes the `.prg` file to the simulator using `monkeydo`.
 
+**Important**: Prefer `./run.ps1`. Manual `monkeyc` invocations are brittle across machines because SDK install paths, available simulator devices, and developer key locations vary.
+
 ### Manual SDK Commands (Reference)
 If you need to construct a command manually (e.g., for a different device):
 
@@ -49,6 +51,13 @@ If you need to construct a command manually (e.g., for a different device):
   monkeyc -r --unit-test -f monkey.jungle -o bin/test.prg -y <developer_key_path>
   monkeydo bin/test.prg fr955
   ```
+
+### Troubleshooting
+- If `monkeyc -d <device>` reports `Invalid device id`, check which simulator devices are installed locally (PowerShell):
+  ```powershell
+  dir "$env:APPDATA\Garmin\ConnectIQ\Devices"
+  ```
+- If `monkeyc` reports it cannot load the private key, the `-y <developer_key_path>` is missing/invalid. Do not commit signing keys.
 
 ## 3. Code Style & Conventions
 
@@ -111,6 +120,11 @@ The app follows a Model-View-Delegate pattern common in Connect IQ:
 - Access them via `Rez` module (e.g., `Rez.Strings.AppName`).
 - Do not hardcode strings in `.mc` files; add them to `resources/strings/strings.xml`.
 
+### Configuration
+- App tunables (threshold defaults, drink presets, picker ranges, UI colors, etc.) live in `source/Config.mc`.
+- Prefer referencing `Config.*` over duplicating constants in multiple files.
+- If a value should be easy to tweak later, put it in `source/Config.mc`.
+
 ### Error Handling
 - Use `if (obj != null)` checks extensively.
 - Monkey C supports `try/catch` (`using Toybox.Lang;`), but explicit null checking is preferred for control flow.
@@ -135,4 +149,7 @@ The app follows a Model-View-Delegate pattern common in Connect IQ:
 2. **Imports**: Check the top of the file. If you use a new module (e.g., `Toybox.Math`), ensure `using Toybox.Math;` is present.
 3. **No External Deps**: You cannot import third-party libraries. You must implement utility logic within the codebase.
 4. **Output**: When asked to debug, use `System.println("DEBUG: " + val);`.
-5. **Safety**: Do not commit the `developer_key` or private `.der` files (though they may be present in the repo, treat them as sensitive).
+5. **Safety**: Never commit secrets or local machine artifacts.
+   - Signing keys: `dev-key.der`, `dev-key.pem`, `*.der`, `*.pem`
+   - Crash logs: `hs_err_pid*.log`
+   - Local screenshots/artifacts (unless explicitly requested for docs): `data/*.png`
