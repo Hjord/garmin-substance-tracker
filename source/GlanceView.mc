@@ -38,12 +38,20 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         dc.setColor(COLOR_BACKGROUND, COLOR_BACKGROUND);
         dc.clear();
         
-        // Layout constants - no icon, text starts from left
-        var textX = 10;
-        var gaugeX = textX;
-        var gaugeWidth = width - gaugeX - 10;
+        var font = Graphics.FONT_XTINY;
+        var fontHeight = dc.getFontHeight(font);
         var gaugeHeight = 12;
-        var gaugeY = height / 2 + 14;
+        var gap = 4;
+        
+        var totalContentHeight = fontHeight + gap + gaugeHeight;
+        var startY = (height - totalContentHeight) / 2;
+        
+        var textX = 5;
+        var textY = startY;
+        
+        var gaugeX = textX;
+        var gaugeWidth = width - gaugeX - 5;
+        var gaugeY = startY + fontHeight + gap;
         
         // Get current level from storage directly
         var currentLevel = getCurrentLevelFromStorage();
@@ -51,7 +59,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         
         // Draw level text
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(textX, height / 2 - 8, Graphics.FONT_XTINY, levelText, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(textX, textY, font, levelText, Graphics.TEXT_JUSTIFY_LEFT);
         
         // Draw gauge bar
         drawGaugeBar(dc, gaugeX, gaugeY, gaugeWidth, gaugeHeight, currentLevel);
@@ -108,7 +116,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
                 weight = profile.weight.toFloat() / 1000.0;
             }
             var conc = mg / (weight * VOLUME_OF_DISTRIBUTION);
-            return conc.format("%.2f") + " mg/l";
+            return conc.format("%.1f") + " mg/l";
         } else {
             return mg.format("%.0f") + " mg";
         }

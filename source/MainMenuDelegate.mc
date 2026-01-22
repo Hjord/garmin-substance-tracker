@@ -64,7 +64,8 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             else if (halfLife >= 6.5) { metaStr = "Slow (7h)"; }
             
             menu.addItem(new WatchUi.MenuItem("Caffeine Half-Life", metaStr, :metabolism, {}));
-            menu.addItem(new WatchUi.MenuItem("Caffeine Threshold", _model.getSleepThreshold().format("%.0f") + " mg", :sleep_threshold, {}));
+            menu.addItem(new WatchUi.MenuItem("Sleep Threshold", _model.getSleepThreshold().format("%.0f") + " mg", :sleep_threshold, {}));
+            menu.addItem(new WatchUi.MenuItem("Optimal Threshold", _model.getOptimalThreshold().format("%.0f") + " mg", :optimal_threshold, {}));
             menu.addItem(new WatchUi.MenuItem("Max Threshold", _model.getMaxThreshold().format("%.0f") + " mg", :max_threshold, {}));
             menu.addItem(new WatchUi.MenuItem("Display Units", _model.getShowConcentration() ? "mg/l" : "mg", :units, {}));
             menu.addItem(new WatchUi.MenuItem("Clear All Data", null, :clear_data, {}));

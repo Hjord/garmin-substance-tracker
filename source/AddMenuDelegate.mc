@@ -56,7 +56,7 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
         
         menu.addItem(new WatchUi.MenuItem("Time", timeLabel, :set_time, {}));
         
-        var delegate = new ConfirmAddDelegate(_model, amount, menu);
+        var delegate = new ConfirmAddDelegate(_model, amount, title, menu);
         WatchUi.pushView(menu, delegate, WatchUi.SLIDE_UP);
     }
 
