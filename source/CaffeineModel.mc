@@ -367,6 +367,66 @@ class CaffeineModel {
         return now + high;
     }
 
+    //! Get the timestamp of the last caffeine intake
+    //! @return Unix timestamp or null if no logs
+    function getLastIntakeTime() {
+        if (_logs == null || _logs.size() == 0) {
+            return null;
+        }
+        var lastEntry = _logs[_logs.size() - 1];
+        return lastEntry[0];
+    }
+
+    //! Get total caffeine consumed today (since midnight)
+    //! @return Total mg consumed
+    function getDailyIntake() {
+        if (_logs == null || _logs.size() == 0) {
+            return 0;
+        }
+
+        var today = Time.today().value();
+        var total = 0;
+        
+        for (var i = 0; i < _logs.size(); i++) {
+            var entry = _logs[i];
+            if (entry[0] >= today) {
+                total += entry[1];
+            }
+        }
+        
+        return total;
+    }
+
+    //! Calculate total duration spent above a specific concentration threshold today
+    //! @param thresholdConcentration Threshold in mg/L (default 1.0)
+    //! @return Duration in seconds
+    function calculateDailyStimulationDuration(thresholdConcentration) {
+        if (_logs == null || _logs.size() == 0) {
+            return 0;
+        }
+
+        var now = Time.now().value();
+        var today = Time.today().value();
+        
+        // Convert concentration threshold to total mg threshold
+        // Total = Conc * Weight * VolumeDist
+        var weight = getUserWeight();
+        var thresholdMg = thresholdConcentration * weight * Config.VOLUME_OF_DISTRIBUTION;
+        
+        var totalSeconds = 0;
+        var stepSeconds = 300; // Check every 5 minutes
+        
+        // Iterate from midnight to now
+        for (var t = today; t <= now; t += stepSeconds) {
+            var level = getLevelAtTime(t);
+            if (level >= thresholdMg) {
+                totalSeconds += stepSeconds;
+            }
+        }
+        
+        return totalSeconds;
+    }
+
     //! Format a caffeine value for display
     //! @param mg Caffeine in mg
     function formatLevel(mg) {

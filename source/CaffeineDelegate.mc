@@ -3,15 +3,16 @@ using Toybox.Time;
 using Toybox.System;
 
 //! Input delegate for the main caffeine view
-class CaffeineDelegate extends WatchUi.BehaviorDelegate {
+class CaffeineDelegate extends ViewLoopDelegate {
 
     //! Reference to the caffeine model
     private var _model;
 
     //! Constructor
+    //! @param pageManager The page manager
     //! @param model The caffeine data model
-    function initialize(model) {
-        BehaviorDelegate.initialize();
+    function initialize(pageManager, model) {
+        ViewLoopDelegate.initialize(pageManager);
         _model = model;
     }
 

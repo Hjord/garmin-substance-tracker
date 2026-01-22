@@ -11,6 +11,9 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
 
     //! The caffeine data model (singleton)
     private var _model;
+    
+    //! Page Manager
+    private var _pageManager;
 
     //! Constructor
     function initialize() {
@@ -33,7 +36,28 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
         if (_model == null) {
             _model = new CaffeineModel();
         }
-        return [new CaffeineView(_model), new CaffeineDelegate(_model)];
+        
+        if (_pageManager == null) {
+            _pageManager = new PageManager();
+            
+            // Register Graph Page
+            _pageManager.registerPage(method(:createGraphPage));
+            
+            // Register Stats Page
+            _pageManager.registerPage(method(:createStatsPage));
+        }
+        
+        return _pageManager.getInitialPage();
+    }
+    
+    //! Factory for Graph Page
+    function createGraphPage() {
+        return [new CaffeineView(_model), new CaffeineDelegate(_pageManager, _model)];
+    }
+    
+    //! Factory for Stats Page
+    function createStatsPage() {
+        return [new StatsView(_model), new StatsDelegate(_pageManager, _model)];
     }
 
     //! Return the glance view
