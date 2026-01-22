@@ -2,6 +2,10 @@ using Toybox.Application;
 using Toybox.WatchUi;
 using Toybox.Lang;
 
+using Toybox.Application;
+using Toybox.WatchUi;
+using Toybox.Lang;
+
 //! Main application class for Open Caffeine Tracker
 class OpenCaffeineTrackerApp extends Application.AppBase {
 
@@ -20,15 +24,15 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
 
     //! Called when application stops
     function onStop(state) {
-        if (_model != null) {
-            _model.saveLogs();
-            _model.saveSettings();
-        }
+        // Data is saved immediately on change, so no need to save here
+        // This prevents race conditions with GlanceView reading storage
     }
 
     //! Return the initial view for the app
     function getInitialView() {
-        _model = new CaffeineModel();
+        if (_model == null) {
+            _model = new CaffeineModel();
+        }
         return [new CaffeineView(_model), new CaffeineDelegate(_model)];
     }
 

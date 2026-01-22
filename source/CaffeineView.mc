@@ -12,6 +12,7 @@ class CaffeineView extends WatchUi.View {
     
     //! Timer for periodic updates
     private var _timer;
+    private var _isViewActive = false;
     
     //! Graph drawing constants
     private const GRAPH_MARGIN_TOP = 60;
@@ -39,6 +40,7 @@ class CaffeineView extends WatchUi.View {
 
     //! Called when view becomes visible - start the update timer
     function onShow() {
+        _isViewActive = true;
         _timer = new Timer.Timer();
         // Update every 60 seconds (60000ms)
         _timer.start(method(:onTimerUpdate), 60000, true);
@@ -46,6 +48,7 @@ class CaffeineView extends WatchUi.View {
 
     //! Called when view is hidden - stop the update timer
     function onHide() {
+        _isViewActive = false;
         if (_timer != null) {
             _timer.stop();
             _timer = null;
@@ -54,7 +57,9 @@ class CaffeineView extends WatchUi.View {
 
     //! Timer callback - request view update
     function onTimerUpdate() as Void {
-        WatchUi.requestUpdate();
+        if (_isViewActive) {
+            WatchUi.requestUpdate();
+        }
     }
 
     //! Load resources

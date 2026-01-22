@@ -1,6 +1,7 @@
 using Toybox.WatchUi;
 using Toybox.Time;
 using Toybox.Attention;
+using Toybox.Graphics;
 
 //! Menu delegate for adding caffeine entries
 class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -37,6 +38,9 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
             amount = AMOUNT_SODA;
         } else if (id == :energy) {
             amount = AMOUNT_ENERGY;
+        } else if (id == :custom) {
+            openCustomPicker();
+            return;
         } else if (id == :undo) {
             handleUndo();
             return;
@@ -44,6 +48,28 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
         
         if (amount > 0) {
             addCaffeine(amount);
+        }
+    }
+
+    //! Open number picker for custom amount
+    private function openCustomPicker() {
+        var view = new CustomNumberPickerView(100, 0, 500, 5, "Amount (mg)");
+        var delegate = new CustomNumberPickerDelegate(view, method(:onCustomAmountPicked));
+        WatchUi.pushView(view, delegate, WatchUi.SLIDE_UP);
+    }
+
+    //! Callback for custom amount picked
+    function onCustomAmountPicked(amount) {
+        if (amount > 0) {
+            // Amount picked, now confirm/add
+            // The custom delegate calls this on select
+            
+            // Pop the custom picker view first?
+            // Delegate logic: onSelect calls callback. It doesn't pop.
+            // So we pop here.
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+            
+            addCaffeine(amount.toFloat());
         }
     }
 
