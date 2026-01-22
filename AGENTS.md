@@ -1,0 +1,138 @@
+# OpenCaffeineTracker - Agent Instructions
+
+This repository contains a Garmin Connect IQ application written in Monkey C.
+These instructions are for AI agents operating in this codebase.
+
+## 1. Project Overview & Tech Stack
+
+- **Language**: Monkey C (`.mc` files).
+- **Framework**: Garmin Connect IQ SDK.
+- **Project Type**: Widget / Device App.
+- **Manifest**: `manifest.xml` (defines permissions, device support, version).
+- **Build Config**: `monkey.jungle` (defines source/resource paths).
+
+**CRITICAL**: This is NOT a JavaScript/TypeScript/Node.js project.
+- DO NOT attempt to run `npm`, `yarn`, or `pip`.
+- DO NOT look for `package.json` or `node_modules`.
+- DO NOT use `console.log` (use `System.println`).
+
+## 2. Build & Run Commands
+
+The project uses PowerShell scripts for build automation.
+
+### Primary Commands
+- **Build & Run (Simulator)**:
+  ```powershell
+  .\run.ps1
+  ```
+  This script:
+  1. Compiles the project using `monkeyc`.
+  2. Starts the Connect IQ Simulator (if not running).
+  3. Pushes the `.prg` file to the simulator using `monkeydo`.
+
+### Manual SDK Commands (Reference)
+If you need to construct a command manually (e.g., for a different device):
+
+- **Build**:
+  ```bash
+  monkeyc -d fr955 -f monkey.jungle -o bin/OpenCaffeineTracker.prg -y <developer_key_path>
+  ```
+
+- **Run in Simulator**:
+  ```bash
+  monkeydo bin/OpenCaffeineTracker.prg fr955
+  ```
+
+- **Run Unit Tests**:
+  *Note: Current codebase does not have tests, but if adding `(:test)` annotations:*
+  ```bash
+  monkeyc -r --unit-test -f monkey.jungle -o bin/test.prg -y <developer_key_path>
+  monkeydo bin/test.prg fr955
+  ```
+
+## 3. Code Style & Conventions
+
+Adhere strictly to the existing Monkey C style.
+
+### Naming Conventions
+- **Classes**: PascalCase (e.g., `CaffeineModel`, `MainMenuDelegate`).
+- **Functions**: camelCase (e.g., `loadLogs`, `calculateRemaining`).
+- **Variables**: camelCase (e.g., `halfLife`, `totalMg`).
+- **Private Member Variables**: **Must** start with an underscore `_`.
+  - Example: `private var _logs;`
+  - Example: `private var _settings;`
+- **Constants**: UPPER_SNAKE_CASE (e.g., `STORAGE_LOGS_KEY`).
+- **File Names**: PascalCase, matching the class name (e.g., `CaffeineModel.mc`).
+
+### Formatting
+- **Indentation**: 4 spaces.
+- **Braces**: K&R style (opening brace on same line).
+  ```monkeyc
+  function example() {
+      if (condition) {
+          // code
+      }
+  }
+  ```
+
+### Typing & Variables
+- Monkey C is dynamically typed ("duck typed").
+- Use `var` for all local variable declarations.
+- Explicitly check types when reading from Storage or external sources.
+  ```monkeyc
+  if (stored != null && stored instanceof Lang.Array) { ... }
+  ```
+
+### Documentation
+- Use `//!` for documentation comments (Doxygen style) above functions and classes.
+- Document parameters (`@param`) and return values (`@return`).
+  ```monkeyc
+  //! Calculate remaining caffeine
+  //! @param dosage Initial dose in mg
+  //! @return Remaining caffeine in mg
+  function calculateRemaining(dosage) { ... }
+  ```
+
+## 4. Architecture & Patterns
+
+### MVC Pattern
+The app follows a Model-View-Delegate pattern common in Connect IQ:
+- **Model** (`CaffeineModel.mc`): Handles logic, data storage, and calculations.
+- **View** (`*View.mc`): Handles drawing to the screen (`onUpdate`).
+- **Delegate** (`*Delegate.mc`): Handles user input (`onSelect`, `onMenu`).
+
+### Storage
+- Use `Toybox.Application.Storage` for persistent data.
+- **Always** handle `null` values returned from Storage (first run).
+- **Always** validate the type of data retrieved from Storage.
+
+### Resources
+- Strings, Drawables, and Layouts are in `resources/`.
+- Access them via `Rez` module (e.g., `Rez.Strings.AppName`).
+- Do not hardcode strings in `.mc` files; add them to `resources/strings/strings.xml`.
+
+### Error Handling
+- Use `if (obj != null)` checks extensively.
+- Monkey C supports `try/catch` (`using Toybox.Lang;`), but explicit null checking is preferred for control flow.
+
+## 5. Testing Guidelines
+
+- There are currently no tests.
+- When adding tests, use the `(:test)` annotation on functions.
+- Test functions take a `logger` parameter.
+  ```monkeyc
+  (:test)
+  function testCalculation(logger) {
+      var model = new CaffeineModel();
+      // ... assert ...
+      return true;
+  }
+  ```
+
+## 6. General Agent Rules
+
+1. **Read Before Write**: Always read the file you are modifying first to understand context and imports.
+2. **Imports**: Check the top of the file. If you use a new module (e.g., `Toybox.Math`), ensure `using Toybox.Math;` is present.
+3. **No External Deps**: You cannot import third-party libraries. You must implement utility logic within the codebase.
+4. **Output**: When asked to debug, use `System.println("DEBUG: " + val);`.
+5. **Safety**: Do not commit the `developer_key` or private `.der` files (though they may be present in the repo, treat them as sensitive).
