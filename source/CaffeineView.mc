@@ -15,8 +15,8 @@ class CaffeineView extends WatchUi.View {
     private var _isViewActive = false;
     
     //! Graph drawing constants
-    private const GRAPH_MARGIN_TOP = 60;
-    private const GRAPH_MARGIN_BOTTOM = 30;
+    private const GRAPH_MARGIN_TOP = 75;
+    private const GRAPH_MARGIN_BOTTOM = 60;
     private const GRAPH_MARGIN_LEFT = 35;
     private const GRAPH_MARGIN_RIGHT = 10;
     
@@ -90,7 +90,7 @@ class CaffeineView extends WatchUi.View {
         
         // Current level
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 15, Graphics.FONT_SMALL, levelText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width / 2, 25, Graphics.FONT_XTINY, levelText, Graphics.TEXT_JUSTIFY_CENTER);
         
         // Sleep safe projection
         var sleepSafeTime = _model.getSleepSafeTime();
@@ -106,7 +106,7 @@ class CaffeineView extends WatchUi.View {
                 info.hour.format("%02d") + ":" + info.min.format("%02d");
         }
         
-        dc.drawText(width / 2, 35, Graphics.FONT_XTINY, projectionText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width / 2, 50, Graphics.FONT_XTINY, projectionText, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     //! Draw the main caffeine graph
@@ -119,22 +119,41 @@ class CaffeineView extends WatchUi.View {
         var graphWidth = graphRight - graphLeft;
         var graphHeight = graphBottom - graphTop;
         
-        // Time range: 0h to 24h (full day)
+        // Time range: Dynamic based on first log
         var now = Time.now();
-        var nowInfo = Gregorian.info(now, Time.FORMAT_SHORT);
-        
-        // Start of current day (midnight)
-        var startOfDay = Gregorian.moment({
-            :year => nowInfo.year,
-            :month => nowInfo.month,
-            :day => nowInfo.day,
-            :hour => 0,
-            :minute => 0,
-            :second => 0
-        });
-        var startTime = startOfDay.value();
-        var endTime = startTime + (24 * 3600); // 24 hours later
         var nowTime = now.value();
+        var startTime;
+        var firstLogTime = _model.getFirstActiveLogTime();
+        
+        if (firstLogTime != null) {
+            // Start from first log rounded down to nearest 4h
+            var info = Gregorian.info(new Time.Moment(firstLogTime), Time.FORMAT_SHORT);
+            var roundedHour = (info.hour / 4) * 4;
+            
+            var startMoment = Gregorian.moment({
+                :year => info.year,
+                :month => info.month,
+                :day => info.day,
+                :hour => roundedHour,
+                :minute => 0,
+                :second => 0
+            });
+            startTime = startMoment.value();
+        } else {
+            // Default: Midnight today
+            var info = Gregorian.info(now, Time.FORMAT_SHORT);
+            var startMoment = Gregorian.moment({
+                :year => info.year,
+                :month => info.month,
+                :day => info.day,
+                :hour => 0,
+                :minute => 0,
+                :second => 0
+            });
+            startTime = startMoment.value();
+        }
+        
+        var endTime = startTime + (24 * 3600); // 24 hours later
         
         // Y-axis scale based on max threshold
         var maxY = _model.getMaxThreshold();
@@ -150,7 +169,7 @@ class CaffeineView extends WatchUi.View {
         drawThresholdLines(dc, graphLeft, graphRight, graphTop, graphBottom, maxY);
         
         // Draw X-axis labels
-        drawXAxisLabels(dc, graphLeft, graphRight, graphBottom);
+        drawXAxisLabels(dc, graphLeft, graphRight, graphBottom, startTime);
         
         // Draw the caffeine curve
         drawCaffeineCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY);
@@ -200,15 +219,17 @@ class CaffeineView extends WatchUi.View {
     }
 
     //! Draw X-axis time labels
-    private function drawXAxisLabels(dc, left, right, bottom) {
+    private function drawXAxisLabels(dc, left, right, bottom, startTime) {
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         
         var graphWidth = right - left;
-        var labels = ["0h", "4h", "8h", "12h", "16h", "20h", "24"];
+        var info = Gregorian.info(new Time.Moment(startTime), Time.FORMAT_SHORT);
+        var startHour = info.hour;
         
-        for (var i = 0; i < labels.size(); i++) {
+        for (var i = 0; i <= 6; i++) {
             var x = left + (graphWidth * i / 6);
-            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, labels[i], Graphics.TEXT_JUSTIFY_CENTER);
+            var h = (startHour + i * 4) % 24;
+            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, h + "h", Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 

@@ -26,32 +26,41 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
     //! Handle menu item selection
     function onSelect(item) {
         var id = item.getId();
-        var amount = 0.0;
         
         if (id == :espresso) {
-            amount = AMOUNT_ESPRESSO;
+            confirmAdd(AMOUNT_ESPRESSO, "Espresso");
         } else if (id == :coffee) {
-            amount = AMOUNT_COFFEE;
+            confirmAdd(AMOUNT_COFFEE, "Coffee");
         } else if (id == :tea) {
-            amount = AMOUNT_TEA;
+            confirmAdd(AMOUNT_TEA, "Tea");
         } else if (id == :soda) {
-            amount = AMOUNT_SODA;
+            confirmAdd(AMOUNT_SODA, "Soda");
         } else if (id == :energy) {
-            amount = AMOUNT_ENERGY;
+            confirmAdd(AMOUNT_ENERGY, "Energy Drink");
         } else if (id == :custom) {
             openCustomPicker();
-            return;
         } else if (id == :undo) {
             handleUndo();
-            return;
-        }
-        
-        if (amount > 0) {
-            addCaffeine(amount);
         }
     }
 
-    //! Open number picker for custom amount
+    //! Show confirmation menu for adding drink
+    private function confirmAdd(amount, title) {
+        var menu = new WatchUi.Menu2({:title => title});
+        menu.addItem(new WatchUi.MenuItem("Add Now", null, :confirm_add, {}));
+        
+        // Initial time label
+        var now = Time.now();
+        var info = Time.Gregorian.info(now, Time.FORMAT_SHORT);
+        var timeLabel = info.hour.format("%02d") + ":" + info.min.format("%02d");
+        
+        menu.addItem(new WatchUi.MenuItem("Time", timeLabel, :set_time, {}));
+        
+        var delegate = new ConfirmAddDelegate(_model, amount, menu);
+        WatchUi.pushView(menu, delegate, WatchUi.SLIDE_UP);
+    }
+
+    //! Open custom amount picker (Black background view)
     private function openCustomPicker() {
         var view = new CustomNumberPickerView(100, 0, 500, 5, "Amount (mg)");
         var delegate = new CustomNumberPickerDelegate(view, method(:onCustomAmountPicked));
@@ -60,32 +69,12 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     //! Callback for custom amount picked
     function onCustomAmountPicked(amount) {
+        // Pop the picker view
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        
         if (amount > 0) {
-            // Amount picked, now confirm/add
-            // The custom delegate calls this on select
-            
-            // Pop the custom picker view first?
-            // Delegate logic: onSelect calls callback. It doesn't pop.
-            // So we pop here.
-            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-            
-            addCaffeine(amount.toFloat());
+            confirmAdd(amount.toFloat(), "Custom");
         }
-    }
-
-    //! Add caffeine entry and provide feedback
-    private function addCaffeine(amount) {
-        var now = Time.now().value();
-        _model.addEntry(now, amount);
-        
-        // Haptic feedback if available
-        if (Attention has :vibrate) {
-            Attention.vibrate([new Attention.VibeProfile(50, 100)]);
-        }
-        
-        // Go back to main view
-        WatchUi.popView(WatchUi.SLIDE_DOWN);
-        WatchUi.requestUpdate();
     }
 
     //! Handle undo action
@@ -93,7 +82,6 @@ class AddMenuDelegate extends WatchUi.Menu2InputDelegate {
         var success = _model.removeLastEntry();
         
         if (success) {
-            // Haptic feedback if available
             if (Attention has :vibrate) {
                 Attention.vibrate([new Attention.VibeProfile(25, 50)]);
             }

@@ -139,6 +139,22 @@ class CaffeineModel {
         return _logs;
     }
 
+    //! Get the timestamp of the earliest log entry
+    function getFirstActiveLogTime() {
+        if (_logs == null || _logs.size() == 0) {
+            return null;
+        }
+        
+        var minTime = null;
+        for (var i = 0; i < _logs.size(); i++) {
+            var time = _logs[i][0];
+            if (minTime == null || time < minTime) {
+                minTime = time;
+            }
+        }
+        return minTime;
+    }
+
     // ==================== Settings Accessors ====================
 
     //! Get half-life setting
