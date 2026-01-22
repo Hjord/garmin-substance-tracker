@@ -24,7 +24,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         dc.setColor(Config.COLOR_BACKGROUND, Config.COLOR_BACKGROUND);
         dc.clear();
         
-        var font = Graphics.FONT_XTINY;
+        var font = Graphics.FONT_GLANCE;
         var fontHeight = dc.getFontHeight(font);
         var gaugeHeight = 12;
         var gap = 4;
@@ -41,7 +41,7 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         
         // Get current level from storage directly
         var currentLevel = getCurrentLevelFromStorage();
-        var levelText = "Caffeine - " + formatLevel(currentLevel);
+        var levelText = formatLevel(currentLevel);
         
         // Draw level text
         dc.setColor(Config.COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
