@@ -21,16 +21,22 @@ These instructions are for AI agents operating in this codebase.
 The project uses PowerShell scripts for build automation.
 
 ### Primary Commands
+- **Build Only (Agents/CI)**:
+  ```powershell
+  .\build.ps1
+  ```
+  This script compiles the project to `bin/OpenCaffeineTracker.prg` without launching the simulator. Useful for automated builds, testing, or CI/CD pipelines.
+
 - **Build & Run (Simulator)**:
   ```powershell
   .\run.ps1
   ```
   This script:
-  1. Compiles the project using `monkeyc`.
+  1. Compiles the project using `monkeyc` (via `build.ps1`).
   2. Starts the Connect IQ Simulator (if not running).
   3. Pushes the `.prg` file to the simulator using `monkeydo`.
 
-**Important**: Prefer `./run.ps1`. Manual `monkeyc` invocations are brittle across machines because SDK install paths, available simulator devices, and developer key locations vary.
+**Important**: Prefer `./run.ps1` for development. Agents can use `./build.ps1` for headless compilation. Manual `monkeyc` invocations are brittle across machines because SDK install paths, available simulator devices, and developer key locations vary.
 
 ### Manual SDK Commands (Reference)
 If you need to construct a command manually (e.g., for a different device):
