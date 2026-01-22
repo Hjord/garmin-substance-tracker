@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <iq:application
+        id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        type="widget"
+        name="@Strings.AppName"
+        entry="OpenCaffeineTrackerApp"
+        launcherIcon="@Drawables.LauncherIcon"
+        minSdkVersion="3.2.0">
+
+        <iq:products>
+            <!-- Forerunner Series -->
+            <iq:product id="fr165" />
+            <iq:product id="fr165m" />
+            <iq:product id="fr255" />
+            <iq:product id="fr255m" />
+            <iq:product id="fr255s" />
+            <iq:product id="fr255sm" />
+            <iq:product id="fr265" />
+            <iq:product id="fr265s" />
+            <iq:product id="fr955" />
+            <iq:product id="fr965" />
+            
+            <!-- Fenix Series -->
+            <iq:product id="fenix7" />
+            <iq:product id="fenix7s" />
+            <iq:product id="fenix7x" />
+            <iq:product id="fenix7pro" />
+            <iq:product id="fenix7spro" />
+            <iq:product id="fenix7xpro" />
+            <iq:product id="fenix8solar47mm" />
+            <iq:product id="fenix8solar51mm" />
+            <iq:product id="fenix8amoled43mm" />
+            <iq:product id="fenix8amoled47mm" />
+            <iq:product id="fenix8amoled51mm" />
+            
+            <!-- Venu Series -->
+            <iq:product id="venu2" />
+            <iq:product id="venu2s" />
+            <iq:product id="venu2plus" />
+            <iq:product id="venu3" />
+            <iq:product id="venu3s" />
+            <iq:product id="venusq2" />
+            <iq:product id="venusq2m" />
+            
+            <!-- Epix Series -->
+            <iq:product id="epix2" />
+            <iq:product id="epix2pro42mm" />
+            <iq:product id="epix2pro47mm" />
+            <iq:product id="epix2pro51mm" />
+            
+            <!-- Vivoactive -->
+            <iq:product id="vivoactive5" />
+            
+            <!-- Enduro -->
+            <iq:product id="enduro2" />
+            <iq:product id="enduro3" />
+        </iq:products>
+
+        <iq:permissions>
+            <iq:uses-permission id="UserProfile" />
+        </iq:permissions>
+
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+
+        <iq:barrels />
+    </iq:application>
+</iq:manifest>

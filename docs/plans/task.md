@@ -15,44 +15,44 @@ This document tracks implementation progress for the OpenCaffeineTracker Garmin 
 ## Phase 1: Project Setup
 
 ### 1.1 Initialize Connect IQ Project
-- [ ] Create new Connect IQ project via SDK
-- [ ] Configure `manifest.xml` with app metadata
+- [x] Create new Connect IQ project via SDK
+- [x] Configure `manifest.xml` with app metadata
   - App name: "Open Caffeine Tracker"
   - App type: widget + glance
   - Supported devices (Forerunner 965, Fenix 7, Venu 3, etc.)
   - Required permissions (UserProfile for weight)
-- [ ] Set up basic folder structure per spec
-- [ ] Verify project builds and runs in simulator
+- [x] Set up basic folder structure per spec
+- [x] Verify project builds and runs in simulator
 
 ### 1.2 Resource Setup
-- [ ] Create coffee cup icon for glance view (PNG, multiple resolutions)
-- [ ] Define color constants in resources
-- [ ] Create initial strings.xml with app text
-- [ ] Set up menu resources for Add and Settings menus
+- [x] Create coffee cup icon for glance view (programmatic drawing)
+- [x] Define color constants in resources (in source files)
+- [x] Create initial strings.xml with app text
+- [x] Set up menu resources for Add and Settings menus (programmatic)
 
 ---
 
 ## Phase 2: Core Data Model
 
 ### 2.1 CaffeineModel Class
-- [ ] Create `source/CaffeineModel.mc`
-- [ ] Implement data storage functions:
-  - [ ] `loadLogs()` - Load from Application.Storage
-  - [ ] `saveLogs()` - Persist to Application.Storage
-  - [ ] `addEntry(timestamp, mg)` - Add new caffeine entry
-  - [ ] `removeLastEntry()` - Undo function
-  - [ ] `pruneLogs()` - Remove entries older than 48h
-- [ ] Implement settings storage:
-  - [ ] `loadSettings()` - Load user preferences
-  - [ ] `saveSettings()` - Persist preferences
-  - [ ] Default values initialization
+- [x] Create `source/CaffeineModel.mc`
+- [x] Implement data storage functions:
+  - [x] `loadLogs()` - Load from Application.Storage
+  - [x] `saveLogs()` - Persist to Application.Storage
+  - [x] `addEntry(timestamp, mg)` - Add new caffeine entry
+  - [x] `removeLastEntry()` - Undo function
+  - [x] `pruneLogs()` - Remove entries older than 48h
+- [x] Implement settings storage:
+  - [x] `loadSettings()` - Load user preferences
+  - [x] `saveSettings()` - Persist preferences
+  - [x] Default values initialization
 
 ### 2.2 Pharmacokinetic Calculations
-- [ ] Implement decay formula: `calculateRemaining(dosage, elapsedHours, halfLife)`
-- [ ] Implement `getCurrentLevel()` - Sum of all active caffeine
-- [ ] Implement `getLevelAtTime(timestamp)` - Level at any point in time
-- [ ] Implement `getConcentration(totalMg)` - Convert to mg/l using weight
-- [ ] Implement `getSleepSafeTime()` - When level drops below threshold
+- [x] Implement decay formula: `calculateRemaining(dosage, elapsedHours, halfLife)`
+- [x] Implement `getCurrentLevel()` - Sum of all active caffeine
+- [x] Implement `getLevelAtTime(timestamp)` - Level at any point in time
+- [x] Implement `getConcentration(totalMg)` - Convert to mg/l using weight
+- [x] Implement `getSleepSafeTime()` - When level drops below threshold
 
 ### 2.3 Unit Tests for Model
 - [ ] Create `source/tests/CaffeineModelTest.mc` (or test harness)
@@ -67,20 +67,20 @@ This document tracks implementation progress for the OpenCaffeineTracker Garmin 
 ## Phase 3: Glance View
 
 ### 3.1 GlanceView Implementation
-- [ ] Create `source/GlanceView.mc`
-- [ ] Register glance in app initialization
-- [ ] Implement `onUpdate(dc)`:
-  - [ ] Draw coffee cup icon (left side)
-  - [ ] Draw current level text ("Caffeine - X.Xmg/l")
-  - [ ] Draw horizontal gauge bar
-    - [ ] Green fill portion (current level)
-    - [ ] Red portion (above safe threshold)
-    - [ ] Border/outline
-    - [ ] Threshold tick marker
+- [x] Create `source/GlanceView.mc`
+- [x] Register glance in app initialization
+- [x] Implement `onUpdate(dc)`:
+  - [x] Draw coffee cup icon (left side)
+  - [x] Draw current level text ("Caffeine - X.Xmg/l")
+  - [x] Draw horizontal gauge bar
+    - [x] Green fill portion (current level)
+    - [x] Red portion (above safe threshold)
+    - [x] Border/outline
+    - [x] Threshold tick marker
 
 ### 3.2 Glance Data Binding
-- [ ] Connect GlanceView to CaffeineModel
-- [ ] Ensure view refreshes appropriately
+- [x] Connect GlanceView to CaffeineModel
+- [x] Ensure view refreshes appropriately
 - [ ] Test in simulator glance mode
 
 ---
@@ -88,82 +88,82 @@ This document tracks implementation progress for the OpenCaffeineTracker Garmin 
 ## Phase 4: Main Graph View
 
 ### 4.1 CaffeineView Setup
-- [ ] Create `source/CaffeineView.mc`
-- [ ] Create `source/CaffeineDelegate.mc` (input handler)
-- [ ] Register as main app view
-- [ ] Set up 1-minute update timer for graph refresh
+- [x] Create `source/CaffeineView.mc`
+- [x] Create `source/CaffeineDelegate.mc` (input handler)
+- [x] Register as main app view
+- [x] Set up 1-minute update timer for graph refresh
 
 ### 4.2 Graph Drawing - Axes & Grid
-- [ ] Calculate graph bounds (margins for header text, axis labels)
-- [ ] Draw X-axis with hour labels (0h, 4h, 8h, 12h, 16h, 20h, 24h)
-- [ ] Draw Y-axis scale (implicit, based on max threshold)
-- [ ] Draw vertical grid lines (every 4 hours)
-- [ ] Draw horizontal reference lines:
-  - [ ] Red line at "Max" threshold with label
-  - [ ] Green line at "Opt/Sleep" threshold with label
+- [x] Calculate graph bounds (margins for header text, axis labels)
+- [x] Draw X-axis with hour labels (0h, 4h, 8h, 12h, 16h, 20h, 24h)
+- [x] Draw Y-axis scale (implicit, based on max threshold)
+- [x] Draw vertical grid lines (every 4 hours)
+- [x] Draw horizontal reference lines:
+  - [x] Red line at "Max" threshold with label
+  - [x] Green line at "Opt/Sleep" threshold with label
 
 ### 4.3 Graph Drawing - Caffeine Curve
-- [ ] Generate historical data points array:
-  - [ ] Calculate level at each hour for past 24h
-  - [ ] Include "jump" points at intake timestamps
-- [ ] Draw solid orange line for historical curve
-- [ ] Generate future projection points:
-  - [ ] Calculate decay from now until 24h mark
-- [ ] Draw dotted orange line for projection
-- [ ] Draw blue vertical line at current time
+- [x] Generate historical data points array:
+  - [x] Calculate level at each hour for past 24h
+  - [x] Include "jump" points at intake timestamps
+- [x] Draw solid orange line for historical curve
+- [x] Generate future projection points:
+  - [x] Calculate decay from now until 24h mark
+- [x] Draw dotted orange line for projection (yellow color)
+- [x] Draw blue vertical line at current time
 
 ### 4.4 Graph Drawing - Header Info
-- [ ] Display current caffeine level text (top area)
-- [ ] Display sleep-safe projection ("Below X.X mg/l at HH:MM")
-- [ ] Handle edge case: already below threshold
+- [x] Display current caffeine level text (top area)
+- [x] Display sleep-safe projection ("Below X.X mg/l at HH:MM")
+- [x] Handle edge case: already below threshold
 
 ### 4.5 Input Handling
-- [ ] Implement `CaffeineDelegate.mc`
-- [ ] Map Select button -> Open Add Menu
-- [ ] Map Menu button -> Open Settings Menu
-- [ ] Map Back button -> Exit to glance/widgets
+- [x] Implement `CaffeineDelegate.mc`
+- [x] Map Select button -> Open Add Menu
+- [x] Map Menu button -> Open Settings Menu
+- [x] Map Back button -> Exit to glance/widgets
 
 ---
 
 ## Phase 5: Add Caffeine Menu
 
 ### 5.1 Menu Structure
-- [ ] Define menu in `resources/menus/addMenu.xml`
-- [ ] Menu items: Espresso, Coffee, Tea, Soda, Energy Drink, Custom, Undo
+- [x] Define menu in `resources/menus/addMenu.xml` (programmatic Menu2)
+- [x] Menu items: Espresso, Coffee, Tea, Soda, Energy Drink, Undo
 
 ### 5.2 AddMenuDelegate Implementation
-- [ ] Create `source/AddMenuDelegate.mc`
-- [ ] Handle preset selections:
-  - [ ] Espresso (64mg)
-  - [ ] Coffee (95mg)
-  - [ ] Tea (47mg)
-  - [ ] Soda (40mg)
-  - [ ] Energy Drink (150mg)
-- [ ] Implement Custom amount picker (NumberPicker)
-- [ ] Implement Undo Last Entry
-- [ ] Refresh main view after add
-- [ ] Provide haptic/visual feedback on add
+- [x] Create `source/AddMenuDelegate.mc`
+- [x] Handle preset selections:
+  - [x] Espresso (64mg)
+  - [x] Coffee (95mg)
+  - [x] Tea (47mg)
+  - [x] Soda (40mg)
+  - [x] Energy Drink (150mg)
+- [ ] Implement Custom amount picker (NumberPicker) - deferred
+- [x] Implement Undo Last Entry
+- [x] Refresh main view after add
+- [x] Provide haptic/visual feedback on add
 
 ---
 
 ## Phase 6: Settings Menu
 
 ### 6.1 Settings Menu Structure
-- [ ] Define menu in `resources/menus/settingsMenu.xml`
-- [ ] Menu items: Metabolism, Sleep Threshold, Max Threshold, Units, Clear Data
+- [x] Define menu in `resources/menus/settingsMenu.xml` (programmatic Menu2)
+- [x] Menu items: Metabolism, Sleep Threshold, Max Threshold, Units, Clear Data
 
 ### 6.2 SettingsMenuDelegate Implementation
-- [ ] Create `source/SettingsMenuDelegate.mc`
-- [ ] Metabolism Speed picker (3h - 7h slider/picker)
-- [ ] Sleep Threshold picker (number input)
-- [ ] Max Threshold picker (number input)
-- [ ] Display Units toggle (mg vs mg/l)
-- [ ] Clear All Data with confirmation dialog
+- [x] Create `source/SettingsMenuDelegate.mc`
+- [x] Metabolism Speed picker (cycle through presets)
+- [x] Sleep Threshold picker (cycle through presets)
+- [x] Max Threshold picker (cycle through presets)
+- [x] Display Units toggle (mg vs mg/l)
+- [x] Clear All Data with confirmation dialog
 
 ### 6.3 Settings Persistence
-- [ ] Save settings immediately on change
-- [ ] Reload model when settings change
-- [ ] Refresh views after settings change
+- [x] Save settings immediately on change
+- [x] Reload model when settings change
+- [x] Refresh views after settings change
 
 ---
 

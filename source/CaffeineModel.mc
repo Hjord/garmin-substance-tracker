@@ -1,0 +1,324 @@
+using Toybox.Application;
+using Toybox.Application.Storage;
+using Toybox.Time;
+using Toybox.Time.Gregorian;
+using Toybox.Math;
+using Toybox.UserProfile;
+using Toybox.Lang;
+
+//! Core data model for caffeine tracking
+//! Handles storage, pharmacokinetic calculations, and settings
+class CaffeineModel {
+
+    // Storage keys
+    private const STORAGE_LOGS_KEY = "caffeine_logs";
+    private const STORAGE_SETTINGS_KEY = "user_settings";
+    
+    // Default values
+    public const DEFAULT_HALF_LIFE = 5.0;           // hours
+    public const DEFAULT_SLEEP_THRESHOLD = 50.0;    // mg
+    public const DEFAULT_MAX_THRESHOLD = 400.0;     // mg
+    public const DEFAULT_WEIGHT = 70.0;             // kg
+    public const VOLUME_OF_DISTRIBUTION = 0.6;      // L/kg
+    
+    // Prune logs older than this (hours)
+    private const LOG_RETENTION_HOURS = 48;
+
+    //! Caffeine log entries: Array of [timestamp, mg]
+    private var _logs;
+    
+    //! User settings dictionary
+    private var _settings;
+
+    //! Constructor - loads data from storage
+    function initialize() {
+        loadLogs();
+        loadSettings();
+        pruneLogs();
+    }
+
+    // ==================== Storage Functions ====================
+
+    //! Load caffeine logs from persistent storage
+    function loadLogs() {
+        var stored = Storage.getValue(STORAGE_LOGS_KEY);
+        if (stored != null && stored instanceof Lang.Array) {
+            _logs = stored;
+        } else {
+            _logs = [];
+        }
+    }
+
+    //! Save caffeine logs to persistent storage
+    function saveLogs() {
+        Storage.setValue(STORAGE_LOGS_KEY, _logs);
+    }
+
+    //! Load user settings from persistent storage
+    function loadSettings() {
+        var stored = Storage.getValue(STORAGE_SETTINGS_KEY);
+        if (stored != null && stored instanceof Lang.Dictionary) {
+            _settings = stored;
+        } else {
+            _settings = {
+                "half_life" => DEFAULT_HALF_LIFE,
+                "sleep_threshold" => DEFAULT_SLEEP_THRESHOLD,
+                "max_threshold" => DEFAULT_MAX_THRESHOLD,
+                "show_concentration" => true
+            };
+        }
+    }
+
+    //! Save user settings to persistent storage
+    function saveSettings() {
+        Storage.setValue(STORAGE_SETTINGS_KEY, _settings);
+    }
+
+    //! Add a new caffeine entry
+    //! @param timestamp Unix timestamp of consumption
+    //! @param mg Amount of caffeine in mg
+    function addEntry(timestamp, mg) {
+        if (_logs == null) {
+            _logs = [];
+        }
+        _logs.add([timestamp, mg]);
+        saveLogs();
+    }
+
+    //! Remove the last entry (undo)
+    //! @return true if an entry was removed, false if empty
+    function removeLastEntry() {
+        if (_logs != null && _logs.size() > 0) {
+            _logs = _logs.slice(0, _logs.size() - 1);
+            saveLogs();
+            return true;
+        }
+        return false;
+    }
+
+    //! Remove entries older than LOG_RETENTION_HOURS
+    function pruneLogs() {
+        if (_logs == null || _logs.size() == 0) {
+            return;
+        }
+        
+        var now = Time.now().value();
+        var cutoff = now - (LOG_RETENTION_HOURS * 3600);
+        var pruned = [];
+        
+        for (var i = 0; i < _logs.size(); i++) {
+            var entry = _logs[i];
+            if (entry[0] >= cutoff) {
+                pruned.add(entry);
+            }
+        }
+        
+        _logs = pruned;
+        saveLogs();
+    }
+
+    //! Clear all logs
+    function clearAllLogs() {
+        _logs = [];
+        saveLogs();
+    }
+
+    //! Get the number of log entries
+    function getLogCount() {
+        if (_logs == null) {
+            return 0;
+        }
+        return _logs.size();
+    }
+
+    //! Get all logs
+    function getLogs() {
+        if (_logs == null) {
+            return [];
+        }
+        return _logs;
+    }
+
+    // ==================== Settings Accessors ====================
+
+    //! Get half-life setting
+    function getHalfLife() {
+        if (_settings != null && _settings.hasKey("half_life")) {
+            return _settings["half_life"];
+        }
+        return DEFAULT_HALF_LIFE;
+    }
+
+    //! Set half-life
+    function setHalfLife(hours) {
+        if (_settings == null) {
+            loadSettings();
+        }
+        _settings["half_life"] = hours;
+        saveSettings();
+    }
+
+    //! Get sleep threshold setting (mg)
+    function getSleepThreshold() {
+        if (_settings != null && _settings.hasKey("sleep_threshold")) {
+            return _settings["sleep_threshold"];
+        }
+        return DEFAULT_SLEEP_THRESHOLD;
+    }
+
+    //! Set sleep threshold
+    function setSleepThreshold(mg) {
+        if (_settings == null) {
+            loadSettings();
+        }
+        _settings["sleep_threshold"] = mg;
+        saveSettings();
+    }
+
+    //! Get max threshold setting (mg)
+    function getMaxThreshold() {
+        if (_settings != null && _settings.hasKey("max_threshold")) {
+            return _settings["max_threshold"];
+        }
+        return DEFAULT_MAX_THRESHOLD;
+    }
+
+    //! Set max threshold
+    function setMaxThreshold(mg) {
+        if (_settings == null) {
+            loadSettings();
+        }
+        _settings["max_threshold"] = mg;
+        saveSettings();
+    }
+
+    //! Get whether to show concentration (mg/l) or total (mg)
+    function getShowConcentration() {
+        if (_settings != null && _settings.hasKey("show_concentration")) {
+            return _settings["show_concentration"];
+        }
+        return true;
+    }
+
+    //! Set show concentration preference
+    function setShowConcentration(show) {
+        if (_settings == null) {
+            loadSettings();
+        }
+        _settings["show_concentration"] = show;
+        saveSettings();
+    }
+
+    // ==================== Pharmacokinetic Calculations ====================
+
+    //! Calculate remaining caffeine from a single dose
+    //! @param dosage Initial dose in mg
+    //! @param elapsedHours Time since consumption
+    //! @param halfLife Half-life in hours
+    //! @return Remaining caffeine in mg
+    function calculateRemaining(dosage, elapsedHours, halfLife) {
+        if (elapsedHours < 0) {
+            return 0.0;
+        }
+        // Formula: Remaining = Dosage * (0.5 ^ (ElapsedHours / HalfLife))
+        var decayFactor = Math.pow(0.5, elapsedHours / halfLife);
+        return dosage * decayFactor;
+    }
+
+    //! Get current total caffeine level in mg
+    function getCurrentLevel() {
+        return getLevelAtTime(Time.now().value());
+    }
+
+    //! Get caffeine level at a specific time
+    //! @param timestamp Unix timestamp to calculate for
+    function getLevelAtTime(timestamp) {
+        if (_logs == null || _logs.size() == 0) {
+            return 0.0;
+        }
+        
+        var halfLife = getHalfLife();
+        var total = 0.0;
+        
+        for (var i = 0; i < _logs.size(); i++) {
+            var entry = _logs[i];
+            var entryTime = entry[0];
+            var entryMg = entry[1];
+            
+            // Only count entries before the target time
+            if (entryTime <= timestamp) {
+                var elapsedSeconds = timestamp - entryTime;
+                var elapsedHours = elapsedSeconds.toFloat() / 3600.0;
+                total += calculateRemaining(entryMg.toFloat(), elapsedHours, halfLife);
+            }
+        }
+        
+        return total;
+    }
+
+    //! Convert mg to blood concentration (mg/l)
+    //! @param totalMg Total caffeine in mg
+    function getConcentration(totalMg) {
+        var weight = getUserWeight();
+        var volumeOfDistribution = weight * VOLUME_OF_DISTRIBUTION;
+        return totalMg / volumeOfDistribution;
+    }
+
+    //! Get current caffeine as concentration
+    function getCurrentConcentration() {
+        return getConcentration(getCurrentLevel());
+    }
+
+    //! Get user weight from profile or use default
+    function getUserWeight() {
+        var profile = UserProfile.getProfile();
+        if (profile != null && profile.weight != null) {
+            // Garmin stores weight in grams
+            return profile.weight.toFloat() / 1000.0;
+        }
+        return DEFAULT_WEIGHT;
+    }
+
+    //! Calculate when caffeine will drop below sleep threshold
+    //! @return Unix timestamp when level drops below threshold, or null if already below
+    function getSleepSafeTime() {
+        var now = Time.now().value();
+        var currentLevel = getCurrentLevel();
+        var threshold = getSleepThreshold();
+        
+        // Already below threshold
+        if (currentLevel <= threshold) {
+            return null;
+        }
+        
+        // Binary search for the time when level drops below threshold
+        // Search up to 24 hours in the future
+        var low = 0;
+        var high = 24 * 3600; // 24 hours in seconds
+        
+        while (high - low > 60) { // Accuracy to 1 minute
+            var mid = (low + high) / 2;
+            var futureTime = now + mid;
+            var futureLevel = getLevelAtTime(futureTime);
+            
+            if (futureLevel > threshold) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        
+        return now + high;
+    }
+
+    //! Format a caffeine value for display
+    //! @param mg Caffeine in mg
+    function formatLevel(mg) {
+        if (getShowConcentration()) {
+            var conc = getConcentration(mg);
+            return conc.format("%.2f") + " mg/l";
+        } else {
+            return mg.format("%.0f") + " mg";
+        }
+    }
+}

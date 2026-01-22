@@ -1,0 +1,242 @@
+using Toybox.WatchUi;
+using Toybox.Graphics;
+using Toybox.Time;
+using Toybox.Time.Gregorian;
+using Toybox.Timer;
+
+//! Main graph view showing caffeine levels over time
+class CaffeineView extends WatchUi.View {
+
+    //! Reference to the caffeine model
+    private var _model;
+    
+    //! Timer for periodic updates
+    private var _timer;
+    
+    //! Graph drawing constants
+    private const GRAPH_MARGIN_TOP = 60;
+    private const GRAPH_MARGIN_BOTTOM = 30;
+    private const GRAPH_MARGIN_LEFT = 35;
+    private const GRAPH_MARGIN_RIGHT = 10;
+    
+    //! Colors
+    private const COLOR_BACKGROUND = Graphics.COLOR_BLACK;
+    private const COLOR_GRID = Graphics.COLOR_DK_GRAY;
+    private const COLOR_CURVE = Graphics.COLOR_ORANGE;
+    private const COLOR_CURVE_PROJECTION = Graphics.COLOR_YELLOW;
+    private const COLOR_MAX_LINE = Graphics.COLOR_RED;
+    private const COLOR_OPT_LINE = Graphics.COLOR_GREEN;
+    private const COLOR_NOW_LINE = Graphics.COLOR_BLUE;
+    private const COLOR_TEXT = Graphics.COLOR_WHITE;
+
+    //! Constructor
+    //! @param model The caffeine data model
+    function initialize(model) {
+        View.initialize();
+        _model = model;
+        _timer = null;
+    }
+
+    //! Called when view becomes visible - start the update timer
+    function onShow() {
+        _timer = new Timer.Timer();
+        // Update every 60 seconds (60000ms)
+        _timer.start(method(:onTimerUpdate), 60000, true);
+    }
+
+    //! Called when view is hidden - stop the update timer
+    function onHide() {
+        if (_timer != null) {
+            _timer.stop();
+            _timer = null;
+        }
+    }
+
+    //! Timer callback - request view update
+    function onTimerUpdate() as Void {
+        WatchUi.requestUpdate();
+    }
+
+    //! Load resources
+    function onLayout(dc) {
+        // No XML layout - we draw everything programmatically
+    }
+
+    //! Update the view
+    function onUpdate(dc) {
+        var width = dc.getWidth();
+        var height = dc.getHeight();
+        
+        // Clear background
+        dc.setColor(COLOR_BACKGROUND, COLOR_BACKGROUND);
+        dc.clear();
+        
+        // Draw header info
+        drawHeader(dc, width);
+        
+        // Draw the graph
+        drawGraph(dc, width, height);
+    }
+
+    //! Draw header text with current level and projection
+    private function drawHeader(dc, width) {
+        var currentLevel = _model.getCurrentLevel();
+        var levelText = "Caffeine " + _model.formatLevel(currentLevel);
+        
+        // Current level
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(width / 2, 15, Graphics.FONT_SMALL, levelText, Graphics.TEXT_JUSTIFY_CENTER);
+        
+        // Sleep safe projection
+        var sleepSafeTime = _model.getSleepSafeTime();
+        var projectionText;
+        
+        if (sleepSafeTime == null) {
+            projectionText = "Below sleep threshold";
+        } else {
+            var info = Gregorian.info(new Time.Moment(sleepSafeTime), Time.FORMAT_SHORT);
+            var threshold = _model.getSleepThreshold();
+            var thresholdStr = _model.formatLevel(threshold);
+            projectionText = "Below " + thresholdStr + " at " + 
+                info.hour.format("%02d") + ":" + info.min.format("%02d");
+        }
+        
+        dc.drawText(width / 2, 35, Graphics.FONT_XTINY, projectionText, Graphics.TEXT_JUSTIFY_CENTER);
+    }
+
+    //! Draw the main caffeine graph
+    private function drawGraph(dc, width, height) {
+        // Calculate graph bounds
+        var graphLeft = GRAPH_MARGIN_LEFT;
+        var graphRight = width - GRAPH_MARGIN_RIGHT;
+        var graphTop = GRAPH_MARGIN_TOP;
+        var graphBottom = height - GRAPH_MARGIN_BOTTOM;
+        var graphWidth = graphRight - graphLeft;
+        var graphHeight = graphBottom - graphTop;
+        
+        // Time range: 0h to 24h (full day)
+        var now = Time.now();
+        var nowInfo = Gregorian.info(now, Time.FORMAT_SHORT);
+        
+        // Start of current day (midnight)
+        var startOfDay = Gregorian.moment({
+            :year => nowInfo.year,
+            :month => nowInfo.month,
+            :day => nowInfo.day,
+            :hour => 0,
+            :minute => 0,
+            :second => 0
+        });
+        var startTime = startOfDay.value();
+        var endTime = startTime + (24 * 3600); // 24 hours later
+        var nowTime = now.value();
+        
+        // Y-axis scale based on max threshold
+        var maxY = _model.getMaxThreshold();
+        var currentLevel = _model.getCurrentLevel();
+        if (currentLevel > maxY) {
+            maxY = currentLevel * 1.2; // Add 20% headroom
+        }
+        
+        // Draw grid lines
+        drawGrid(dc, graphLeft, graphTop, graphRight, graphBottom);
+        
+        // Draw threshold lines
+        drawThresholdLines(dc, graphLeft, graphRight, graphTop, graphBottom, maxY);
+        
+        // Draw X-axis labels
+        drawXAxisLabels(dc, graphLeft, graphRight, graphBottom);
+        
+        // Draw the caffeine curve
+        drawCaffeineCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY);
+        
+        // Draw the "now" line
+        var nowX = graphLeft + ((nowTime - startTime).toFloat() / (endTime - startTime).toFloat() * graphWidth).toNumber();
+        if (nowX >= graphLeft && nowX <= graphRight) {
+            dc.setColor(COLOR_NOW_LINE, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(nowX, graphTop, nowX, graphBottom);
+        }
+    }
+
+    //! Draw grid lines
+    private function drawGrid(dc, left, top, right, bottom) {
+        dc.setColor(COLOR_GRID, Graphics.COLOR_TRANSPARENT);
+        
+        var graphWidth = right - left;
+        
+        // Vertical grid lines every 4 hours (6 lines for 0h, 4h, 8h, 12h, 16h, 20h)
+        for (var i = 0; i <= 6; i++) {
+            var x = left + (graphWidth * i / 6);
+            dc.drawLine(x, top, x, bottom);
+        }
+    }
+
+    //! Draw threshold reference lines
+    private function drawThresholdLines(dc, left, right, top, bottom, maxY) {
+        var graphHeight = bottom - top;
+        
+        // Max threshold line (red)
+        var maxThreshold = _model.getMaxThreshold();
+        var maxY_pos = bottom - (maxThreshold / maxY * graphHeight).toNumber();
+        if (maxY_pos >= top && maxY_pos <= bottom) {
+            dc.setColor(COLOR_MAX_LINE, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(left, maxY_pos, right, maxY_pos);
+            dc.drawText(left - 2, maxY_pos, Graphics.FONT_XTINY, "Max", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+        
+        // Sleep threshold line (green)
+        var sleepThreshold = _model.getSleepThreshold();
+        var sleepY_pos = bottom - (sleepThreshold / maxY * graphHeight).toNumber();
+        if (sleepY_pos >= top && sleepY_pos <= bottom) {
+            dc.setColor(COLOR_OPT_LINE, Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(left, sleepY_pos, right, sleepY_pos);
+            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    //! Draw X-axis time labels
+    private function drawXAxisLabels(dc, left, right, bottom) {
+        dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
+        
+        var graphWidth = right - left;
+        var labels = ["0h", "4h", "8h", "12h", "16h", "20h", "24"];
+        
+        for (var i = 0; i < labels.size(); i++) {
+            var x = left + (graphWidth * i / 6);
+            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, labels[i], Graphics.TEXT_JUSTIFY_CENTER);
+        }
+    }
+
+    //! Draw the caffeine level curve
+    private function drawCaffeineCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY) {
+        var timeRange = endTime - startTime;
+        var numPoints = 48; // One point every 30 minutes
+        var lastX = -1;
+        var lastY = -1;
+        
+        for (var i = 0; i <= numPoints; i++) {
+            var pointTime = startTime + (timeRange * i / numPoints);
+            var level = _model.getLevelAtTime(pointTime);
+            
+            var x = graphLeft + (graphWidth * i / numPoints);
+            var y = graphTop + graphHeight - (level / maxY * graphHeight).toNumber();
+            
+            // Clamp Y to graph bounds
+            if (y < graphTop) { y = graphTop; }
+            if (y > graphTop + graphHeight) { y = graphTop + graphHeight; }
+            
+            if (lastX >= 0) {
+                // Use different color for projection (future)
+                if (pointTime > nowTime) {
+                    dc.setColor(COLOR_CURVE_PROJECTION, Graphics.COLOR_TRANSPARENT);
+                } else {
+                    dc.setColor(COLOR_CURVE, Graphics.COLOR_TRANSPARENT);
+                }
+                dc.drawLine(lastX, lastY, x, y);
+            }
+            
+            lastX = x;
+            lastY = y;
+        }
+    }
+}
