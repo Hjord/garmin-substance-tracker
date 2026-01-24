@@ -120,26 +120,29 @@ class TrackerView extends WatchUi.View {
         var graphWidth = graphRight - graphLeft;
         var graphHeight = graphBottom - graphTop;
         
-        // Time range: Dynamic based on first log
+        // Time range: Dynamic based on first log but never before midnight today
         var now = Time.now();
         var nowTime = now.value();
         var startTime;
         var firstLogTime = _model.getFirstActiveLogTime();
-        
+
+        var nowInfo = Gregorian.info(now, Time.FORMAT_SHORT);
+        var midnightToday = nowTime - (nowInfo.sec + (nowInfo.min * 60) + (nowInfo.hour * 3600));
+
         if (firstLogTime != null) {
             // Start from first log rounded down to nearest 4h (Local Time aligned)
             var info = Gregorian.info(new Time.Moment(firstLogTime), Time.FORMAT_SHORT);
-            
+
             // Calculate how much time to subtract to get to the previous 4h boundary
             var excessSeconds = info.sec + (info.min * 60) + ((info.hour % 4) * 3600);
-            
+
             startTime = firstLogTime - excessSeconds;
+            if (startTime < midnightToday) {
+                startTime = midnightToday;
+            }
         } else {
             // Default: Midnight today (Local)
-            var info = Gregorian.info(now, Time.FORMAT_SHORT);
-            var excessSeconds = info.sec + (info.min * 60) + (info.hour * 3600);
-            
-            startTime = nowTime - excessSeconds;
+            startTime = midnightToday;
         }
         
         var endTime = startTime + (24 * 3600); // 24 hours later
@@ -230,7 +233,7 @@ class TrackerView extends WatchUi.View {
         for (var i = 0; i <= 6; i++) {
             var x = left + (graphWidth * i / 6);
             var h = (startHour + i * 4) % 24;
-            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, h + "h", Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, h.toString(), Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
