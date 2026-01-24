@@ -4,7 +4,7 @@
         id="a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         type="widget"
         name="@Strings.AppName"
-        entry="OpenCaffeineTrackerApp"
+        entry="GarminSubstanceTrackerApp"
         launcherIcon="@Drawables.LauncherIcon"
         minSdkVersion="3.2.0">
 

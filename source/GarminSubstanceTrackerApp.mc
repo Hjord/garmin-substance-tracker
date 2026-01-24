@@ -6,10 +6,10 @@ using Toybox.Application;
 using Toybox.WatchUi;
 using Toybox.Lang;
 
-//! Main application class for Open Caffeine Tracker
-class OpenCaffeineTrackerApp extends Application.AppBase {
+//! Main application class for Garmin Substance Tracker
+class GarminSubstanceTrackerApp extends Application.AppBase {
 
-    //! The caffeine data model (singleton)
+    //! The substance data model (singleton)
     private var _model;
     
     //! Page Manager
@@ -34,7 +34,7 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
     //! Return the initial view for the app
     function getInitialView() {
         if (_model == null) {
-            _model = new CaffeineModel();
+            _model = new SubstanceModel();
         }
         
         if (_pageManager == null) {
@@ -52,7 +52,7 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
     
     //! Factory for Graph Page
     function createGraphPage() {
-        return [new CaffeineView(_model), new CaffeineDelegate(_pageManager, _model)];
+        return [new TrackerView(_model), new TrackerDelegate(_pageManager, _model)];
     }
     
     //! Factory for Stats Page
@@ -63,13 +63,13 @@ class OpenCaffeineTrackerApp extends Application.AppBase {
     //! Return the glance view
     (:glance)
     function getGlanceView() {
-        return [new CaffeineGlanceView()];
+        return [new TrackerGlanceView()];
     }
 
     //! Get the model instance
     function getModel() {
         if (_model == null) {
-            _model = new CaffeineModel();
+            _model = new SubstanceModel();
         }
         return _model;
     }

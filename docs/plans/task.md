@@ -1,8 +1,8 @@
-# OpenCaffeineTracker - Implementation Tasks
+# Garmin Substance Tracker - Implementation Tasks
 
 ## Overview
 
-This document tracks implementation progress for the OpenCaffeineTracker Garmin Connect IQ app.
+This document tracks implementation progress for the Garmin Substance Tracker Garmin Connect IQ app.
 
 **Status Legend:**
 - [ ] Not started
@@ -17,7 +17,7 @@ This document tracks implementation progress for the OpenCaffeineTracker Garmin 
 ### 1.1 Initialize Connect IQ Project
 - [x] Create new Connect IQ project via SDK
 - [x] Configure `manifest.xml` with app metadata
-  - App name: "Open Caffeine Tracker"
+  - App name: "Garmin Substance Tracker"
   - App type: widget + glance
   - Supported devices (Forerunner 965, Fenix 7, Venu 3, etc.)
   - Required permissions (UserProfile for weight)
