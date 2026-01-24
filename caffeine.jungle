@@ -1,4 +1,4 @@
-project.manifest = manifest.xml
+project.manifest = flavors/caffeine/manifest.xml
 base.sourcePath = flavors/caffeine/source;source
 base.resourcePath = flavors/caffeine/resources;resources
 
