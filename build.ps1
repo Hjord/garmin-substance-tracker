@@ -9,13 +9,17 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+Set-StrictMode -Version Latest
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+    $PSNativeCommandUseErrorActionPreference = $true
+}
 
 # Configuration
 $DEVICE = "fr955"
 $PROJECT_DIR = (Get-Location).Path
 $SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
 $SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
-    Sort-Object -Property Name -Descending |
+    Sort-Object -Property LastWriteTime -Descending |
     Select-Object -First 1
 $SDK = if ($SDK_DIR) { $SDK_DIR.FullName } else { $null }
 $keyDefault = Join-Path (Split-Path $PROJECT_DIR -Parent) "developer_key"
@@ -36,7 +40,7 @@ if ($Flavor -eq "caffeine") {
 Write-Host "Building OpenCaffeineTracker ($Flavor)..." -ForegroundColor Cyan
 
 # Verify requirements
-if (-not $SDK) {
+if (-not $SDK -or -not (Test-Path $SDK)) {
     Write-Host "Error: No Connect IQ SDK found under $SDK_ROOT" -ForegroundColor Red
     exit 1
 }
@@ -59,8 +63,11 @@ $buildArgs = @(
     "-y", $KEY
 )
 
+$sdkBin = Join-Path $SDK "bin"
+$monkeyc = Join-Path $sdkBin "monkeyc.bat"
+
 try {
-    $process = Start-Process -FilePath "$SDK\bin\monkeyc.bat" -ArgumentList $buildArgs -Wait -PassThru -NoNewWindow
+    $process = Start-Process -FilePath $monkeyc -ArgumentList $buildArgs -Wait -PassThru -NoNewWindow
     if ($process.ExitCode -ne 0) {
         Write-Host "Build FAILED with exit code $($process.ExitCode)" -ForegroundColor Red
         exit $process.ExitCode

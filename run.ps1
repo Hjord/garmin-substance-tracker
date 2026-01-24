@@ -8,12 +8,16 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+Set-StrictMode -Version Latest
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+    $PSNativeCommandUseErrorActionPreference = $true
+}
 
 $DEVICE = "fr955"
 $PROJECT_DIR = (Get-Location).Path
 $SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
 $SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
-    Sort-Object -Property Name -Descending |
+    Sort-Object -Property LastWriteTime -Descending |
     Select-Object -First 1
 $SDK = if ($SDK_DIR) { $SDK_DIR.FullName } else { $null }
 
@@ -48,20 +52,20 @@ $simulator = Get-Process -Name "simulator" -ErrorAction SilentlyContinue
 if (-not $simulator) {
     Write-Host "Starting simulator..." -ForegroundColor Cyan
     Start-Process (Join-Path $SDK_BIN "connectiq.bat")
-    
+
     # Wait for simulator to warm up
     Write-Host "Waiting for simulator..."
-    $retries = 10
-    while ($retries -gt 0) {
+    $timeoutSeconds = 15
+    $start = Get-Date
+    while (((Get-Date) - $start).TotalSeconds -lt $timeoutSeconds) {
         Start-Sleep -Seconds 1
         if (Get-Process -Name "simulator" -ErrorAction SilentlyContinue) {
             break
         }
-        $retries--
     }
-    
-    if ($retries -eq 0) {
-        Write-Host "Simulator failed to start." -ForegroundColor Red
+
+    if (-not (Get-Process -Name "simulator" -ErrorAction SilentlyContinue)) {
+        Write-Host "Simulator failed to start within $timeoutSeconds seconds." -ForegroundColor Red
         exit 1
     }
     # Give it a few more seconds to fully initialize
