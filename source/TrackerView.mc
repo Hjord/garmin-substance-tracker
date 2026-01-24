@@ -197,13 +197,15 @@ class TrackerView extends WatchUi.View {
             dc.drawText(left - 2, maxY_pos, Graphics.FONT_XTINY, "Max", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         
-        // Optimal threshold line (blue)
-        var optimalThreshold = _model.getOptimalThreshold();
-        var optY_pos = bottom - (optimalThreshold / maxY * graphHeight).toNumber();
-        if (optY_pos >= top && optY_pos <= bottom) {
-            dc.setColor(COLOR_OPTIMAL_LINE, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(left, optY_pos, right, optY_pos);
-            dc.drawText(left - 2, optY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        // Optimal threshold line (blue) - skip for alcohol flavor
+        if (!(Config.FLAVOR_NAME != null && Config.FLAVOR_NAME.equals("alcohol"))) {
+            var optimalThreshold = _model.getOptimalThreshold();
+            var optY_pos = bottom - (optimalThreshold / maxY * graphHeight).toNumber();
+            if (optY_pos >= top && optY_pos <= bottom) {
+                dc.setColor(COLOR_OPTIMAL_LINE, Graphics.COLOR_TRANSPARENT);
+                dc.drawLine(left, optY_pos, right, optY_pos);
+                dc.drawText(left - 2, optY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
         }
         
         // Sleep threshold line (green)
@@ -212,7 +214,7 @@ class TrackerView extends WatchUi.View {
         if (sleepY_pos >= top && sleepY_pos <= bottom) {
             dc.setColor(COLOR_OPT_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, sleepY_pos, right, sleepY_pos);
-            var label = (Config.THRESHOLD_LABEL == "Drive") ? "Drv" : "Slp";
+            var label = Config.THRESHOLD_LABEL;
             dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
@@ -238,18 +240,41 @@ class TrackerView extends WatchUi.View {
         var numPoints = 48; // One point every 30 minutes
         var lastX = -1;
         var lastY = -1;
-        
+
+        var times = [];
         for (var i = 0; i <= numPoints; i++) {
-            var pointTime = startTime + (timeRange * i / numPoints);
+            times.add(startTime + (timeRange * i / numPoints));
+        }
+
+        var logs = _model.getLogs();
+        for (var j = 0; j < logs.size(); j++) {
+            var logTime = logs[j][0];
+            if (logTime >= startTime && logTime <= endTime) {
+                times.add(logTime);
+            }
+        }
+
+        for (var a = 0; a < times.size(); a++) {
+            for (var b = a + 1; b < times.size(); b++) {
+                if (times[b] < times[a]) {
+                    var tmp = times[a];
+                    times[a] = times[b];
+                    times[b] = tmp;
+                }
+            }
+        }
+
+        for (var k = 0; k < times.size(); k++) {
+            var pointTime = times[k];
             var level = _model.getLevelAtTime(pointTime);
-            
-            var x = graphLeft + (graphWidth * i / numPoints);
+
+            var x = graphLeft + ((pointTime - startTime).toFloat() / timeRange.toFloat() * graphWidth).toNumber();
             var y = graphTop + graphHeight - (level / maxY * graphHeight).toNumber();
-            
+
             // Clamp Y to graph bounds
             if (y < graphTop) { y = graphTop; }
             if (y > graphTop + graphHeight) { y = graphTop + graphHeight; }
-            
+
             if (lastX >= 0) {
                 // Use different color for projection (future)
                 if (pointTime > nowTime) {
@@ -259,7 +284,7 @@ class TrackerView extends WatchUi.View {
                 }
                 dc.drawLine(lastX, lastY, x, y);
             }
-            
+
             lastX = x;
             lastY = y;
         }

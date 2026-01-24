@@ -86,7 +86,7 @@ class SubstanceModel {
             return 0.0;
         }
 
-        if (Config.FLAVOR_NAME == "alcohol") {
+        if (Config.FLAVOR_NAME != null && Config.FLAVOR_NAME.equals("alcohol")) {
             if (!drink.hasKey(:cl) || !drink.hasKey(:abv)) {
                 return 0.0;
             }
@@ -99,6 +99,9 @@ class SubstanceModel {
 
             var weight = getUserWeight();
             var r = Config.DEFAULT_WIDMARK_R;
+            if (weight <= 0) {
+                weight = Config.DEFAULT_WEIGHT;
+            }
             if (r <= 0 || weight <= 0) {
                 return 0.0;
             }
@@ -437,7 +440,10 @@ class SubstanceModel {
         var profile = UserProfile.getProfile();
         if (profile != null && profile.weight != null) {
             // Garmin stores weight in grams
-            return profile.weight.toFloat() / 1000.0;
+            var kg = profile.weight.toFloat() / 1000.0;
+            if (kg > 0) {
+                return kg;
+            }
         }
         return Config.DEFAULT_WEIGHT;
     }

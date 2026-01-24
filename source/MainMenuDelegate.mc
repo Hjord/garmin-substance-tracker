@@ -70,7 +70,9 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             var thresholdLabel = Config.THRESHOLD_LABEL + " Threshold";
             menu.addItem(new WatchUi.MenuItem(thresholdLabel, _model.formatLevel(_model.getSleepThreshold()), :sleep_threshold, {}));
 
-            menu.addItem(new WatchUi.MenuItem("Optimal Threshold", _model.formatAmount(_model.getOptimalThreshold().toFloat()), :optimal_threshold, {}));
+            if (!(Config.FLAVOR_NAME != null && Config.FLAVOR_NAME.equals("alcohol"))) {
+                menu.addItem(new WatchUi.MenuItem("Optimal Threshold", _model.formatAmount(_model.getOptimalThreshold().toFloat()), :optimal_threshold, {}));
+            }
             menu.addItem(new WatchUi.MenuItem("Max Threshold", _model.formatAmount(_model.getMaxThreshold().toFloat()), :max_threshold, {}));
 
             if (Config.SUPPORTS_CONCENTRATION) {
