@@ -20,7 +20,7 @@
             <iq:product id="fr265s" />
             <iq:product id="fr955" />
             <iq:product id="fr965" />
-            
+
             <!-- Fenix Series -->
             <iq:product id="fenix7" />
             <iq:product id="fenix7s" />
@@ -33,7 +33,7 @@
             <iq:product id="fenix8amoled43mm" />
             <iq:product id="fenix8amoled47mm" />
             <iq:product id="fenix8amoled51mm" />
-            
+
             <!-- Venu Series -->
             <iq:product id="venu2" />
             <iq:product id="venu2s" />
@@ -42,16 +42,16 @@
             <iq:product id="venu3s" />
             <iq:product id="venusq2" />
             <iq:product id="venusq2m" />
-            
+
             <!-- Epix Series -->
             <iq:product id="epix2" />
             <iq:product id="epix2pro42mm" />
             <iq:product id="epix2pro47mm" />
             <iq:product id="epix2pro51mm" />
-            
+
             <!-- Vivoactive -->
             <iq:product id="vivoactive5" />
-            
+
             <!-- Enduro -->
             <iq:product id="enduro2" />
             <iq:product id="enduro3" />
