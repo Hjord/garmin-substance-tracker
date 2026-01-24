@@ -9,21 +9,40 @@ class DecimalPickerView extends WatchUi.View {
     private var _decPart;
     private var _editMode; // 0 = Integer, 1 = Decimal
     private var _title;
+    private var _maxInt;
 
-    function initialize(initialValue, title) {
+    function initialize(initialValue, title, maxInt) {
         View.initialize();
         _title = title;
+
+        // Optional max integer part (default 3 => max 3.9)
+        if (maxInt == null) {
+            _maxInt = 3;
+        } else {
+            _maxInt = maxInt;
+        }
         
-        // Clamp to 0.0 - 3.9 range
+        // Clamp to 0.0 - (_maxInt + 0.9), but never exceed _maxInt if _decPart would push past it
         var val = initialValue;
-        if (val > 3.9) {
-            val = 3.9;
+        var maxVal = _maxInt.toFloat() + 0.9;
+        if (val > maxVal) {
+            val = maxVal;
+        }
+        if (val < 0.0) {
+            val = 0.0;
         }
         
         _intPart = val.toNumber();
         _decPart = ((val - _intPart + 0.05) * 10).toNumber();
         if (_decPart >= 10) {
             _decPart = 9;
+        }
+
+        if (_intPart > _maxInt) {
+            _intPart = _maxInt;
+            _decPart = 0;
+        } else if (_intPart == _maxInt && _decPart > 0) {
+            _decPart = 0;
         }
         
         _editMode = 0;
@@ -74,9 +93,16 @@ class DecimalPickerView extends WatchUi.View {
     
     function increment() {
         if (_editMode == 0) {
-            _intPart = (_intPart + 1) % 4; // 0-3
+            _intPart = (_intPart + 1) % (_maxInt + 1); // 0.._maxInt
+            if (_intPart == _maxInt) {
+                _decPart = 0;
+            }
         } else {
-            _decPart = (_decPart + 1) % 10;
+            if (_intPart == _maxInt) {
+                _decPart = 0;
+            } else {
+                _decPart = (_decPart + 1) % 10;
+            }
         }
         WatchUi.requestUpdate();
     }
@@ -84,10 +110,16 @@ class DecimalPickerView extends WatchUi.View {
     function decrement() {
         if (_editMode == 0) {
             _intPart = (_intPart - 1);
-            if (_intPart < 0) { _intPart = 3; }
+            if (_intPart < 0) { _intPart = _maxInt; }
+            if (_intPart > _maxInt) { _intPart = _maxInt; }
+            if (_intPart == _maxInt) { _decPart = 0; }
         } else {
-            _decPart = (_decPart - 1);
-            if (_decPart < 0) { _decPart = 9; }
+            if (_intPart == _maxInt) {
+                _decPart = 0;
+            } else {
+                _decPart = (_decPart - 1);
+                if (_decPart < 0) { _decPart = 9; }
+            }
         }
         WatchUi.requestUpdate();
     }
@@ -111,6 +143,9 @@ class DecimalPickerView extends WatchUi.View {
     }
     
     function getValue() {
+        if (_intPart >= _maxInt) {
+            return _maxInt.toFloat();
+        }
         return _intPart.toFloat() + (_decPart.toFloat() / 10.0);
     }
 }
@@ -141,8 +176,8 @@ class CustomDecimalPickerDelegate extends WatchUi.BehaviorDelegate {
     function onSelect() {
         var finished = _view.nextMode();
         if (finished) {
-            _callback.invoke(_view.getValue());
             WatchUi.popView(WatchUi.SLIDE_DOWN);
+            _callback.invoke(_view.getValue());
         }
         return true;
     }

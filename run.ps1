@@ -2,17 +2,27 @@
 # Usage: .\run.ps1
 # Builds the app (via build.ps1) and deploys it to the simulator.
 
+param(
+    [ValidateSet("caffeine", "alcohol")]
+    [string]$Flavor = "caffeine"
+)
+
 $ErrorActionPreference = "Stop"
 
 $SDK = "C:\Users\nsn\AppData\Roaming\Garmin\ConnectIQ\Sdks\connectiq-sdk-win-8.4.0-2025-12-03-5122605dc"
 $DEVICE = "fr955"
 $PROJECT_DIR = "C:\Users\nsn\code\nickknissen\OpenCaffeineTracker"
-$OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
+
+if ($Flavor -eq "caffeine") {
+    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
+} else {
+    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker-$Flavor.prg"
+}
 
 # Step 1: Build
 Write-Host "Calling build script..." -ForegroundColor Cyan
 try {
-    & "$PROJECT_DIR\build.ps1"
+    & "$PROJECT_DIR\build.ps1" -Flavor $Flavor
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build failed. Aborting run." -ForegroundColor Red
         exit $LASTEXITCODE
@@ -57,4 +67,3 @@ try {
     Write-Host "Failed to deploy: $_" -ForegroundColor Red
     exit 1
 }
-

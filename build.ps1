@@ -3,6 +3,11 @@
 # This script compiles the project without launching the simulator.
 # Useful for AI agents and CI/CD pipelines.
 
+param(
+    [ValidateSet("caffeine", "alcohol")]
+    [string]$Flavor = "caffeine"
+)
+
 $ErrorActionPreference = "Stop"
 
 # Configuration
@@ -10,10 +15,20 @@ $SDK = "C:\Users\nsn\AppData\Roaming\Garmin\ConnectIQ\Sdks\connectiq-sdk-win-8.4
 $KEY = "C:\Users\nsn\code\nickknissen\developer_key"
 $DEVICE = "fr955"
 $PROJECT_DIR = "C:\Users\nsn\code\nickknissen\OpenCaffeineTracker"
-$OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
-$JUNGLE = "$PROJECT_DIR\monkey.jungle"
 
-Write-Host "Building OpenCaffeineTracker..." -ForegroundColor Cyan
+$JUNGLE = "$PROJECT_DIR\$Flavor.jungle"
+if (-not (Test-Path $JUNGLE)) {
+    Write-Host "Error: Jungle file not found: $JUNGLE" -ForegroundColor Red
+    exit 1
+}
+
+if ($Flavor -eq "caffeine") {
+    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
+} else {
+    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker-$Flavor.prg"
+}
+
+Write-Host "Building OpenCaffeineTracker ($Flavor)..." -ForegroundColor Cyan
 
 # Verify requirements
 if (-not (Test-Path $SDK)) {

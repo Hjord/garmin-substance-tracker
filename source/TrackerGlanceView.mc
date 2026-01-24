@@ -8,7 +8,7 @@ using Toybox.UserProfile;
 //! Glance view for the widget loop
 //! Shows current caffeine level with a gauge bar
 (:glance)
-class CaffeineGlanceView extends WatchUi.GlanceView {
+class TrackerGlanceView extends WatchUi.GlanceView {
 
     //! Constructor
     function initialize() {
@@ -51,17 +51,21 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         drawGaugeBar(dc, gaugeX, gaugeY, gaugeWidth, gaugeHeight, currentLevel);
     }
     
-    //! Get current caffeine level by reading storage directly
+    //! Get current level by reading storage directly
     private function getCurrentLevelFromStorage() {
-        var logs = Storage.getValue("caffeine_logs");
+        var logs = Storage.getValue(Config.STORAGE_LOGS_KEY);
         if (logs == null || !(logs instanceof Array) || logs.size() == 0) {
             return 0.0;
         }
         
-        var settings = Storage.getValue("user_settings");
+        var settings = Storage.getValue(Config.STORAGE_SETTINGS_KEY);
         var halfLife = Config.DEFAULT_HALF_LIFE;
+        var eliminationRate = Config.DEFAULT_ELIMINATION_RATE;
         if (settings != null && settings instanceof Dictionary && settings.hasKey("half_life")) {
             halfLife = settings["half_life"];
+        }
+        if (settings != null && settings instanceof Dictionary && settings.hasKey("elimination_rate")) {
+            eliminationRate = settings["elimination_rate"];
         }
         
         var now = Time.now().value();
@@ -70,13 +74,20 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
         for (var i = 0; i < logs.size(); i++) {
             var entry = logs[i];
             var entryTime = entry[0];
-            var entryMg = entry[1];
+            var entryAmount = entry[1];
             
             if (entryTime <= now) {
                 var elapsedSeconds = now - entryTime;
                 var elapsedHours = elapsedSeconds.toFloat() / 3600.0;
-                var decayFactor = Math.pow(0.5, elapsedHours / halfLife);
-                total += entryMg.toFloat() * decayFactor;
+                if (Config.DECAY_MODE == :linear) {
+                    var remaining = entryAmount.toFloat() - (eliminationRate * elapsedHours);
+                    if (remaining > 0.0) {
+                        total += remaining;
+                    }
+                } else {
+                    var decayFactor = Math.pow(0.5, elapsedHours / halfLife);
+                    total += entryAmount.toFloat() * decayFactor;
+                }
             }
         }
         
@@ -85,33 +96,68 @@ class CaffeineGlanceView extends WatchUi.GlanceView {
     
     //! Get settings value or default
     private function getSettingOrDefault(key, defaultValue) {
-        var settings = Storage.getValue("user_settings");
+        var settings = Storage.getValue(Config.STORAGE_SETTINGS_KEY);
         if (settings != null && settings instanceof Dictionary && settings.hasKey(key)) {
             return settings[key];
         }
         return defaultValue;
     }
     
-    //! Format caffeine level for display
-    private function formatLevel(mg) {
-        var showConcentration = getSettingOrDefault("show_concentration", true);
-        if (showConcentration) {
+    //! Format level for display
+    private function formatLevel(amount) {
+        var showConcentration = getSettingOrDefault("show_concentration", Config.SUPPORTS_CONCENTRATION);
+        if (Config.SUPPORTS_CONCENTRATION && showConcentration) {
             var weight = Config.DEFAULT_WEIGHT;
             var profile = UserProfile.getProfile();
             if (profile != null && profile.weight != null) {
                 weight = profile.weight.toFloat() / 1000.0;
             }
-            var conc = mg / (weight * Config.VOLUME_OF_DISTRIBUTION);
-            return conc.format("%.1f") + " mg/l";
-        } else {
-            return mg.format("%.0f") + " mg";
+
+            if (Config.CONCENTRATION_MODE == :promille) {
+                var r = Config.DEFAULT_WIDMARK_R;
+                if (r <= 0 || weight <= 0) {
+                    return "0.0 " + Config.CONCENTRATION_UNIT_LABEL;
+                }
+                var grams = amount * Config.STANDARD_DRINK_GRAMS;
+                var conc = grams / (r * weight);
+                return conc.format("%.1f") + " " + Config.CONCENTRATION_UNIT_LABEL;
+            }
+
+            var conc = amount / (weight * Config.VOLUME_OF_DISTRIBUTION);
+            return conc.format("%.1f") + " " + Config.CONCENTRATION_UNIT_LABEL;
         }
+
+        if (Config.UNIT_LABEL == null || Config.UNIT_LABEL == "") {
+            return amount.format(Config.UNIT_FORMAT);
+        }
+        return amount.format(Config.UNIT_FORMAT) + " " + Config.UNIT_LABEL;
     }
 
     //! Draw the horizontal gauge bar
     private function drawGaugeBar(dc, x, y, width, height, currentLevel) {
         var maxThreshold = getSettingOrDefault("max_threshold", Config.DEFAULT_MAX_THRESHOLD);
         var sleepThreshold = getSettingOrDefault("sleep_threshold", Config.DEFAULT_SLEEP_THRESHOLD);
+
+        // If threshold is stored as concentration (e.g., mg/L or ‰), convert to total units
+        if (Config.SUPPORTS_CONCENTRATION && sleepThreshold <= 10.0) {
+            var weight = Config.DEFAULT_WEIGHT;
+            var profile = UserProfile.getProfile();
+            if (profile != null && profile.weight != null) {
+                weight = profile.weight.toFloat() / 1000.0;
+            }
+
+            if (Config.CONCENTRATION_MODE == :promille) {
+                var r = Config.DEFAULT_WIDMARK_R;
+                if (r > 0 && weight > 0) {
+                    var grams = sleepThreshold * r * weight;
+                    sleepThreshold = grams / Config.STANDARD_DRINK_GRAMS;
+                } else {
+                    sleepThreshold = 0.0;
+                }
+            } else {
+                sleepThreshold = sleepThreshold * weight * Config.VOLUME_OF_DISTRIBUTION;
+            }
+        }
         
         // Calculate fill percentage
         var fillPercent = currentLevel / maxThreshold;

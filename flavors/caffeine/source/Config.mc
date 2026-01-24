@@ -5,6 +5,21 @@ using Toybox.Graphics;
 
 module Config {
 
+    // ==================== Flavor Info ====================
+    const FLAVOR_NAME = "caffeine";
+    const SUBSTANCE_NAME = "Caffeine";
+    const DECAY_MODE = :exponential;
+    const UNIT_LABEL = "mg";
+    const SUPPORTS_CONCENTRATION = true;
+    const CONCENTRATION_UNIT_LABEL = "mg/l";
+    const CONCENTRATION_MODE = :mg_per_l;
+    const UNIT_FORMAT = "%.0f";
+    const THRESHOLD_LABEL = "Sleep";
+
+    // ==================== Storage Keys ====================
+    const STORAGE_LOGS_KEY = "caffeine_logs";
+    const STORAGE_SETTINGS_KEY = "user_settings";
+
     // ==================== App Info ====================
     const APP_VERSION = "1.0.0";
 
@@ -12,6 +27,15 @@ module Config {
     
     //! Default caffeine half-life in hours
     const DEFAULT_HALF_LIFE = 5.0;
+
+    //! Default elimination rate for linear-decay substances (units/hour)
+    //! Not used for caffeine, but included for cross-flavor compatibility.
+    const DEFAULT_ELIMINATION_RATE = 0.0;
+
+    //! Constants required by shared code paths (used by alcohol flavor).
+    const ETHANOL_DENSITY_G_PER_ML = 0.789;
+    const STANDARD_DRINK_GRAMS = 14.0;
+    const DEFAULT_WIDMARK_R = 0.68;
     
     //! Volume of distribution (L/kg) - pharmacokinetic constant
     const VOLUME_OF_DISTRIBUTION = 0.6;
@@ -71,11 +95,11 @@ module Config {
     //! Drink Menu Definitions
     //! To add a new drink, simply append to this array
     const DRINK_MENU = [
-        { :id => :espresso, :name => "Espresso",     :mg => 64.0 },
-        { :id => :coffee,   :name => "Coffee",       :mg => 95.0 },
-        { :id => :tea,      :name => "Tea",          :mg => 47.0 },
-        { :id => :soda,     :name => "Soda",         :mg => 40.0 },
-        { :id => :energy,   :name => "Energy Drink", :mg => 150.0 }
+        { :id => :espresso, :name => "Espresso",     :amount => 64.0 },
+        { :id => :coffee,   :name => "Coffee",       :amount => 95.0 },
+        { :id => :tea,      :name => "Tea",          :amount => 47.0 },
+        { :id => :soda,     :name => "Soda",         :amount => 40.0 },
+        { :id => :energy,   :name => "Energy Drink", :amount => 150.0 }
     ];
 
     // ==================== UI Colors ====================
@@ -89,8 +113,13 @@ module Config {
     // ==================== Helper Functions ====================
     
     //! Get drink menu label with caffeine amount
-    function getDrinkLabel(name, mg) {
-        return name + " (" + mg.format("%.0f") + "mg)";
+    function getDrinkLabel(drink) {
+        var name = drink[:name];
+        var amount = drink[:amount];
+        if (UNIT_LABEL == null || UNIT_LABEL == "") {
+            return name + " (" + amount.format("%.0f") + ")";
+        }
+        return name + " (" + amount.format("%.0f") + " " + UNIT_LABEL + ")";
     }
     
     //! Get metabolism label for a given half-life value

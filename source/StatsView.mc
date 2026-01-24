@@ -43,17 +43,22 @@ class StatsView extends WatchUi.View {
 
         // Metric 1: Total Consumed
         var totalMg = _model.getDailyIntake();
-        var totalStr = totalMg.format("%.0f") + " mg";
+        var totalStr = _model.formatAmount(totalMg.toFloat());
         drawMetric(dc, cx, currentY, "Total Intake", totalStr);
         currentY += fhStat + statGap;
 
-        // Metric 2: Time > 1.0 mg/L
-        var durationSeconds = _model.calculateDailyStimulationDuration(1.0);
-        var hours = durationSeconds / 3600;
-        var mins = (durationSeconds % 3600) / 60;
-        var timeStr = hours + "h " + mins + "m";
+        // Metric 2: Time above a stimulation threshold (caffeine-only)
+        var timeLabel = "Time High";
+        var timeStr = "N/A";
+        if (Config.SUPPORTS_CONCENTRATION) {
+            timeLabel = "Time > 1 " + Config.CONCENTRATION_UNIT_LABEL;
+            var durationSeconds = _model.calculateDailyStimulationDuration(1.0);
+            var hours = durationSeconds / 3600;
+            var mins = (durationSeconds % 3600) / 60;
+            timeStr = hours + "h " + mins + "m";
+        }
         
-        drawMetric(dc, cx, currentY, "Time > 1mg/L", timeStr);
+        drawMetric(dc, cx, currentY, timeLabel, timeStr);
         currentY += fhStat + statGap;
 
         // Metric 3: Last Intake
@@ -73,7 +78,7 @@ class StatsView extends WatchUi.View {
             var info = Gregorian.info(new Time.Moment(safeTime), Time.FORMAT_SHORT);
             safeStr = info.hour.format("%02d") + ":" + info.min.format("%02d");
         }
-        drawMetric(dc, cx, currentY, "Sleep Safe", safeStr);
+        drawMetric(dc, cx, currentY, Config.THRESHOLD_LABEL + " Safe", safeStr);
     }
 
     private function drawMetric(dc, x, y, label, value) {

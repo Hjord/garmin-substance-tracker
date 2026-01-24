@@ -16,13 +16,13 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
         
         if (id == :add_drink) {
             // Open the Add Drink menu (previously the main select action)
-            var menu = new WatchUi.Menu2({:title => "Add Caffeine"});
+            var menu = new WatchUi.Menu2({:title => "Add " + Config.SUBSTANCE_NAME});
             
             // Add drinks dynamically from Config
             var drinks = Config.DRINK_MENU;
             for (var i = 0; i < drinks.size(); i++) {
                 var d = drinks[i];
-                menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(d[:name], d[:mg]), null, d[:id], {}));
+                menu.addItem(new WatchUi.MenuItem(Config.getDrinkLabel(d), null, d[:id], {}));
             }
             
             menu.addItem(new WatchUi.MenuItem("Custom Amount", null, :custom, {}));
@@ -39,7 +39,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
                 for (var i = logs.size() - 1; i >= 0; i--) {
                     var entry = logs[i];
                     var ts = entry[0];
-                    var mg = entry[1];
+                    var amount = entry[1];
                     var name = (entry.size() > 2) ? entry[2] : "Drink";
                     if (name == null) { name = "Drink"; }
                     
@@ -48,7 +48,7 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
                                   " (" + info.day + "/" + info.month + ")";
                     
                     historyMenu.addItem(new WatchUi.MenuItem(
-                        name + " " + mg.format("%.0f") + "mg",
+                        name + " " + _model.formatAmount(amount.toFloat()),
                         timeStr,
                         i, // ID is index
                         {}
@@ -61,14 +61,21 @@ class MainMenuDelegate extends WatchUi.Menu2InputDelegate {
             var menu = new WatchUi.Menu2({:title => "Settings"});
             
             // Format metabolism string (Fast/Medium/Slow)
-            var halfLife = _model.getHalfLife();
-            var metaStr = Config.getMetabolismLabel(halfLife);
-            
-            menu.addItem(new WatchUi.MenuItem("Caffeine Half-Life", metaStr, :metabolism, {}));
-            menu.addItem(new WatchUi.MenuItem("Sleep Threshold", _model.getSleepThreshold().format("%.0f") + " mg", :sleep_threshold, {}));
-            menu.addItem(new WatchUi.MenuItem("Optimal Threshold", _model.getOptimalThreshold().format("%.0f") + " mg", :optimal_threshold, {}));
-            menu.addItem(new WatchUi.MenuItem("Max Threshold", _model.getMaxThreshold().format("%.0f") + " mg", :max_threshold, {}));
-            menu.addItem(new WatchUi.MenuItem("Display Units", _model.getShowConcentration() ? "mg/l" : "mg", :units, {}));
+            var metabolismValue = _model.getMetabolismValue();
+            var metaStr = Config.getMetabolismLabel(metabolismValue);
+
+            var metabolismLabel = (Config.DECAY_MODE == :linear) ? "Elimination Rate" : "Half-Life";
+            menu.addItem(new WatchUi.MenuItem(metabolismLabel, metaStr, :metabolism, {}));
+
+            var thresholdLabel = Config.THRESHOLD_LABEL + " Threshold";
+            menu.addItem(new WatchUi.MenuItem(thresholdLabel, _model.formatLevel(_model.getSleepThreshold()), :sleep_threshold, {}));
+
+            menu.addItem(new WatchUi.MenuItem("Optimal Threshold", _model.formatAmount(_model.getOptimalThreshold().toFloat()), :optimal_threshold, {}));
+            menu.addItem(new WatchUi.MenuItem("Max Threshold", _model.formatAmount(_model.getMaxThreshold().toFloat()), :max_threshold, {}));
+
+            if (Config.SUPPORTS_CONCENTRATION) {
+                menu.addItem(new WatchUi.MenuItem("Display Units", _model.getShowConcentration() ? Config.CONCENTRATION_UNIT_LABEL : Config.UNIT_LABEL, :units, {}));
+            }
             menu.addItem(new WatchUi.MenuItem("Clear All Data", null, :clear_data, {}));
             menu.addItem(new WatchUi.MenuItem("Version", Config.APP_VERSION, :version, {})); // Version info
             

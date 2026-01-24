@@ -2,15 +2,15 @@ using Toybox.WatchUi;
 using Toybox.Time;
 using Toybox.System;
 
-//! Input delegate for the main caffeine view
-class CaffeineDelegate extends ViewLoopDelegate {
+//! Input delegate for the main tracker view
+class TrackerDelegate extends ViewLoopDelegate {
 
-    //! Reference to the caffeine model
+    //! Reference to the substance model
     private var _model;
 
     //! Constructor
     //! @param pageManager The page manager
-    //! @param model The caffeine data model
+    //! @param model The substance data model
     function initialize(pageManager, model) {
         ViewLoopDelegate.initialize(pageManager);
         _model = model;

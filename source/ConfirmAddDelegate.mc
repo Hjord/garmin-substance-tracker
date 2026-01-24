@@ -13,24 +13,30 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
     private var _name;
     private var _timestamp; // Selected time (Moment)
     private var _menu; // Reference to menu to update items
+    private var _showTimePickerOnStart;
 
-    function initialize(model, amount, name, menu) {
+    function initialize(model, amount, name, menu, showTimePickerOnStart) {
         Menu2InputDelegate.initialize();
         _model = model;
         _amount = amount;
         _name = name;
         _menu = menu;
         _timestamp = Time.now(); // Default to Now
+        _showTimePickerOnStart = showTimePickerOnStart;
         
         // Initialize menu items
         updateMenuLabels();
+
+        if (_showTimePickerOnStart) {
+            openTimePicker(null);
+        }
     }
 
     function onSelect(item) {
         var id = item.getId();
         
         if (id == :confirm_add) {
-            addCaffeine();
+            addSubstance();
         } else if (id == :set_time) {
             openTimePicker(item);
         }
@@ -81,10 +87,10 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
         _timestamp = pickedMoment;
         
         // Immediately add caffeine and exit
-        addCaffeine();
+        addSubstance();
     }
 
-    private function addCaffeine() {
+    private function addSubstance() {
         _model.addEntry(_timestamp.value(), _amount, _name);
         
         if (Attention has :vibrate) {

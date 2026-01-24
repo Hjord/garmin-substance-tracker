@@ -4,10 +4,10 @@ using Toybox.Time;
 using Toybox.Time.Gregorian;
 using Toybox.Timer;
 
-//! Main graph view showing caffeine levels over time
-class CaffeineView extends WatchUi.View {
+//! Main graph view showing substance levels over time
+class TrackerView extends WatchUi.View {
 
-    //! Reference to the caffeine model
+    //! Reference to the substance model
     private var _model;
     
     //! Timer for periodic updates
@@ -87,7 +87,7 @@ class CaffeineView extends WatchUi.View {
     //! Draw header text with current level and projection
     private function drawHeader(dc, width) {
         var currentLevel = _model.getCurrentLevel();
-        var levelText = "Caffeine " + _model.formatLevel(currentLevel);
+        var levelText = Config.SUBSTANCE_NAME + " " + _model.formatLevel(currentLevel);
         
         // Current level
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
@@ -98,7 +98,7 @@ class CaffeineView extends WatchUi.View {
         var projectionText;
         
         if (sleepSafeTime == null) {
-            projectionText = "Below sleep threshold";
+            projectionText = "Below " + Config.THRESHOLD_LABEL + " threshold";
         } else {
             var info = Gregorian.info(new Time.Moment(sleepSafeTime), Time.FORMAT_SHORT);
             var threshold = _model.getSleepThreshold();
@@ -161,7 +161,7 @@ class CaffeineView extends WatchUi.View {
         drawXAxisLabels(dc, graphLeft, graphRight, graphBottom, startTime);
         
         // Draw the caffeine curve
-        drawCaffeineCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY);
+        drawLevelCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY);
         
         // Draw the "now" line
         var nowX = graphLeft + ((nowTime - startTime).toFloat() / (endTime - startTime).toFloat() * graphWidth).toNumber();
@@ -212,7 +212,8 @@ class CaffeineView extends WatchUi.View {
         if (sleepY_pos >= top && sleepY_pos <= bottom) {
             dc.setColor(COLOR_OPT_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, sleepY_pos, right, sleepY_pos);
-            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, "Slp", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            var label = (Config.THRESHOLD_LABEL == "Drive") ? "Drv" : "Slp";
+            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -231,8 +232,8 @@ class CaffeineView extends WatchUi.View {
         }
     }
 
-    //! Draw the caffeine level curve
-    private function drawCaffeineCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY) {
+    //! Draw the substance level curve
+    private function drawLevelCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY) {
         var timeRange = endTime - startTime;
         var numPoints = 48; // One point every 30 minutes
         var lastX = -1;
