@@ -4,6 +4,7 @@ using Toybox.Time.Gregorian;
 using Toybox.Attention;
 using Toybox.System;
 using Toybox.Graphics;
+using Toybox.Timer;
 
 //! Delegate for confirming drink addition and setting time
 class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
@@ -14,6 +15,7 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
     private var _timestamp; // Selected time (Moment)
     private var _menu; // Reference to menu to update items
     private var _showTimePickerOnStart;
+    private var _deferredTimer;
 
     function initialize(model, amount, name, menu, showTimePickerOnStart) {
         Menu2InputDelegate.initialize();
@@ -23,13 +25,22 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
         _menu = menu;
         _timestamp = Time.now(); // Default to Now
         _showTimePickerOnStart = showTimePickerOnStart;
-        
+        _deferredTimer = null;
+
         // Initialize menu items
         updateMenuLabels();
 
+        // Defer UI operation to allow view stack to be properly set up
         if (_showTimePickerOnStart) {
-            openTimePicker(null);
+            _deferredTimer = new Timer.Timer();
+            _deferredTimer.start(method(:onDeferredTimePicker), 100, false);
         }
+    }
+
+    //! Deferred callback to open time picker after view is attached
+    function onDeferredTimePicker() as Void {
+        _deferredTimer = null;
+        openTimePicker(null);
     }
 
     function onSelect(item) {
@@ -90,17 +101,40 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
         addSubstance();
     }
 
+    private var _popCount = 0;
+
     private function addSubstance() {
         _model.addEntry(_timestamp.value(), _amount, _name);
-        
+
         if (Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(50, 100)]);
         }
-        
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); // Close Confirm
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); // Close Add Menu
-        WatchUi.popView(WatchUi.SLIDE_DOWN);      // Close Main Menu
-        
-        WatchUi.requestUpdate();
+
+        // Use sequenced popView calls to avoid view stack corruption
+        _popCount = 3;
+        popNextView();
+    }
+
+    //! Sequentially pop views to avoid undefined behavior from rapid consecutive pops
+    function popNextView() as Void {
+        if (_popCount <= 0) {
+            WatchUi.requestUpdate();
+            return;
+        }
+
+        _popCount -= 1;
+        if (_popCount == 0) {
+            WatchUi.popView(WatchUi.SLIDE_DOWN);
+        } else {
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        }
+
+        // Schedule next pop with small delay
+        if (_popCount > 0) {
+            var timer = new Timer.Timer();
+            timer.start(method(:popNextView), 50, false);
+        } else {
+            WatchUi.requestUpdate();
+        }
     }
 }

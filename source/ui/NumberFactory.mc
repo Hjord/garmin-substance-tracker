@@ -13,8 +13,12 @@ class NumberFactory extends WatchUi.PickerFactory {
         PickerFactory.initialize();
         _start = start;
         _stop = stop;
+        // Guard against division by zero
+        if (increment == 0) {
+            increment = 1;
+        }
         _increment = increment;
-        
+
         if (options != null && options.hasKey(:format)) {
             _format = options[:format];
         } else {

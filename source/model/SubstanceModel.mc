@@ -91,8 +91,16 @@ class SubstanceModel {
                 return 0.0;
             }
 
-            var cl = drink[:cl].toFloat();
-            var abv = drink[:abv].toFloat();
+            // Type check before toFloat() to avoid crashes with corrupted data
+            var clVal = drink[:cl];
+            var abvVal = drink[:abv];
+            if (!(clVal instanceof Lang.Number || clVal instanceof Lang.Float) ||
+                !(abvVal instanceof Lang.Number || abvVal instanceof Lang.Float)) {
+                return 0.0;
+            }
+
+            var cl = clVal.toFloat();
+            var abv = abvVal.toFloat();
 
             var ml = cl * 10.0;
             var grams = ml * (abv / 100.0) * Config.ETHANOL_DENSITY_G_PER_ML;
@@ -111,7 +119,12 @@ class SubstanceModel {
         }
 
         if (drink.hasKey(:amount)) {
-            return drink[:amount].toFloat();
+            var amountVal = drink[:amount];
+            // Type check before toFloat() to avoid crashes with corrupted data
+            if (!(amountVal instanceof Lang.Number || amountVal instanceof Lang.Float)) {
+                return 0.0;
+            }
+            return amountVal.toFloat();
         }
 
         return 0.0;
@@ -131,8 +144,14 @@ class SubstanceModel {
     //! Remove entry at specific index
     function deleteEntry(index) {
         if (_logs != null && index >= 0 && index < _logs.size()) {
-            var item = _logs[index];
-            _logs.remove(item);
+            // Use index-based removal to avoid issues with duplicate entries
+            var newLogs = [];
+            for (var i = 0; i < _logs.size(); i++) {
+                if (i != index) {
+                    newLogs.add(_logs[i]);
+                }
+            }
+            _logs = newLogs;
             saveLogs();
             return true;
         }
@@ -151,6 +170,10 @@ class SubstanceModel {
         
         for (var i = 0; i < _logs.size(); i++) {
             var entry = _logs[i];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Lang.Array) || entry.size() < 2) {
+                continue;
+            }
             if (entry[0] >= cutoff) {
                 pruned.add(entry);
             }
@@ -190,7 +213,12 @@ class SubstanceModel {
         
         var minTime = null;
         for (var i = 0; i < _logs.size(); i++) {
-            var time = _logs[i][0];
+            var entry = _logs[i];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Lang.Array) || entry.size() < 1) {
+                continue;
+            }
+            var time = entry[0];
             if (minTime == null || time < minTime) {
                 minTime = time;
             }
@@ -394,9 +422,13 @@ class SubstanceModel {
         
         for (var i = 0; i < _logs.size(); i++) {
             var entry = _logs[i];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Lang.Array) || entry.size() < 2) {
+                continue;
+            }
             var entryTime = entry[0];
             var entryAmount = entry[1];
-            
+
             // Only count entries before the target time
             if (entryTime <= timestamp) {
                 var elapsedSeconds = timestamp - entryTime;
@@ -427,6 +459,10 @@ class SubstanceModel {
 
         // Default: mg/L
         var volumeOfDistribution = weight * Config.VOLUME_OF_DISTRIBUTION;
+        // Guard against division by zero
+        if (volumeOfDistribution <= 0) {
+            return 0.0;
+        }
         return totalMg / volumeOfDistribution;
     }
 
@@ -487,6 +523,10 @@ class SubstanceModel {
             return null;
         }
         var lastEntry = _logs[_logs.size() - 1];
+        // Validate entry structure before accessing
+        if (lastEntry == null || !(lastEntry instanceof Lang.Array) || lastEntry.size() < 1) {
+            return null;
+        }
         return lastEntry[0];
     }
 
@@ -502,6 +542,10 @@ class SubstanceModel {
         
         for (var i = 0; i < _logs.size(); i++) {
             var entry = _logs[i];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Lang.Array) || entry.size() < 2) {
+                continue;
+            }
             if (entry[0] >= today) {
                 total += entry[1];
             }

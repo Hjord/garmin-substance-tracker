@@ -73,9 +73,13 @@ class TrackerGlanceView extends WatchUi.GlanceView {
         
         for (var i = 0; i < logs.size(); i++) {
             var entry = logs[i];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Array) || entry.size() < 2) {
+                continue;
+            }
             var entryTime = entry[0];
             var entryAmount = entry[1];
-            
+
             if (entryTime <= now) {
                 var elapsedSeconds = now - entryTime;
                 var elapsedHours = elapsedSeconds.toFloat() / 3600.0;
@@ -85,6 +89,11 @@ class TrackerGlanceView extends WatchUi.GlanceView {
                         total += remaining;
                     }
                 } else {
+                    // Guard against division by zero
+                    if (halfLife <= 0) {
+                        halfLife = Config.DEFAULT_HALF_LIFE;
+                        if (halfLife <= 0) { halfLife = 5.0; }
+                    }
                     var decayFactor = Math.pow(0.5, elapsedHours / halfLife);
                     total += entryAmount.toFloat() * decayFactor;
                 }
@@ -123,7 +132,11 @@ class TrackerGlanceView extends WatchUi.GlanceView {
                 return conc.format("%.1f") + " " + Config.CONCENTRATION_UNIT_LABEL;
             }
 
-            var conc = amount / (weight * Config.VOLUME_OF_DISTRIBUTION);
+            var volumeOfDist = weight * Config.VOLUME_OF_DISTRIBUTION;
+            if (volumeOfDist <= 0) {
+                return "0.0 " + Config.CONCENTRATION_UNIT_LABEL;
+            }
+            var conc = amount / volumeOfDist;
             return conc.format("%.1f") + " " + Config.CONCENTRATION_UNIT_LABEL;
         }
 
@@ -159,12 +172,17 @@ class TrackerGlanceView extends WatchUi.GlanceView {
             }
         }
         
+        // Guard against division by zero
+        if (maxThreshold <= 0) {
+            maxThreshold = 1.0;
+        }
+
         // Calculate fill percentage
         var fillPercent = currentLevel / maxThreshold;
         if (fillPercent > 1.0) {
             fillPercent = 1.0;
         }
-        
+
         var sleepPercent = sleepThreshold / maxThreshold;
         var fillWidth = (width * fillPercent).toNumber();
         var sleepX = x + (width * sleepPercent).toNumber();

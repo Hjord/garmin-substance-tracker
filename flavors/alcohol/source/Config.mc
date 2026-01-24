@@ -29,6 +29,11 @@ module Config {
     //! Units: ‰/hour
     const DEFAULT_ELIMINATION_RATE = 0.15;
 
+    //! Metabolism presets for alcohol (elimination rate in ‰/hour)
+    const METABOLISM_SLOW_VALUE = 0.10;
+    const METABOLISM_MEDIUM_VALUE = 0.15;
+    const METABOLISM_FAST_VALUE = 0.20;
+
     //! Included for compatibility with shared code paths.
     const DEFAULT_HALF_LIFE = 5.0;
     const VOLUME_OF_DISTRIBUTION = 0.6;
@@ -102,6 +107,12 @@ module Config {
     }
 
     function getNextMetabolism(current) {
-        return current;
+        // Cycle through: slow (0.10) -> medium (0.15) -> fast (0.20) -> slow
+        if (current <= 0.12) {
+            return METABOLISM_MEDIUM_VALUE;
+        } else if (current <= 0.17) {
+            return METABOLISM_FAST_VALUE;
+        }
+        return METABOLISM_SLOW_VALUE;
     }
 }

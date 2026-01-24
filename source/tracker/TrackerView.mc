@@ -9,10 +9,16 @@ class TrackerView extends WatchUi.View {
 
     //! Reference to the substance model
     private var _model;
-    
+
     //! Timer for periodic updates
     private var _timer;
     private var _isViewActive = false;
+
+    //! Cached time points for graph drawing (performance optimization)
+    private var _cachedTimes = null;
+    private var _cachedLogCount = -1;
+    private var _cachedStartTime = 0;
+    private var _cachedEndTime = 0;
     
     //! Graph drawing constants
     private const GRAPH_MARGIN_TOP = 75;
@@ -42,6 +48,11 @@ class TrackerView extends WatchUi.View {
     //! Called when view becomes visible - start the update timer
     function onShow() {
         _isViewActive = true;
+        // Invalidate cache when view shows (logs may have changed)
+        _cachedTimes = null;
+        if (_timer != null) {
+            _timer.stop();
+        }
         _timer = new Timer.Timer();
         // Update every 60 seconds (60000ms)
         _timer.start(method(:onTimerUpdate), 60000, true);
@@ -244,31 +255,27 @@ class TrackerView extends WatchUi.View {
         var lastX = -1;
         var lastY = -1;
 
-        var times = [];
-        for (var i = 0; i <= numPoints; i++) {
-            times.add(startTime + (timeRange * i / numPoints));
+        // Check if we need to rebuild the cached times array
+        var logCount = _model.getLogCount();
+        var needsRebuild = (_cachedTimes == null ||
+                           _cachedLogCount != logCount ||
+                           _cachedStartTime != startTime ||
+                           _cachedEndTime != endTime);
+
+        if (needsRebuild) {
+            _cachedTimes = buildSortedTimePoints(startTime, endTime, numPoints);
+            _cachedLogCount = logCount;
+            _cachedStartTime = startTime;
+            _cachedEndTime = endTime;
         }
 
-        var logs = _model.getLogs();
-        for (var j = 0; j < logs.size(); j++) {
-            var logTime = logs[j][0];
-            if (logTime >= startTime && logTime <= endTime) {
-                times.add(logTime);
-            }
+        // Guard against division by zero
+        if (maxY <= 0) {
+            maxY = 1.0;
         }
 
-        for (var a = 0; a < times.size(); a++) {
-            for (var b = a + 1; b < times.size(); b++) {
-                if (times[b] < times[a]) {
-                    var tmp = times[a];
-                    times[a] = times[b];
-                    times[b] = tmp;
-                }
-            }
-        }
-
-        for (var k = 0; k < times.size(); k++) {
-            var pointTime = times[k];
+        for (var k = 0; k < _cachedTimes.size(); k++) {
+            var pointTime = _cachedTimes[k];
             var level = _model.getLevelAtTime(pointTime);
 
             var x = graphLeft + ((pointTime - startTime).toFloat() / timeRange.toFloat() * graphWidth).toNumber();
@@ -291,5 +298,41 @@ class TrackerView extends WatchUi.View {
             lastX = x;
             lastY = y;
         }
+    }
+
+    //! Build sorted array of time points for graph (called only when cache is invalidated)
+    private function buildSortedTimePoints(startTime, endTime, numPoints) {
+        var timeRange = endTime - startTime;
+        var times = [];
+
+        for (var i = 0; i <= numPoints; i++) {
+            times.add(startTime + (timeRange * i / numPoints));
+        }
+
+        var logs = _model.getLogs();
+        for (var j = 0; j < logs.size(); j++) {
+            var entry = logs[j];
+            // Validate entry structure before accessing
+            if (entry == null || !(entry instanceof Array) || entry.size() < 1) {
+                continue;
+            }
+            var logTime = entry[0];
+            if (logTime >= startTime && logTime <= endTime) {
+                times.add(logTime);
+            }
+        }
+
+        // Insertion sort (O(n²) but only runs when cache is invalidated, not every frame)
+        for (var a = 1; a < times.size(); a++) {
+            var key = times[a];
+            var b = a - 1;
+            while (b >= 0 && times[b] > key) {
+                times[b + 1] = times[b];
+                b = b - 1;
+            }
+            times[b + 1] = key;
+        }
+
+        return times;
     }
 }
