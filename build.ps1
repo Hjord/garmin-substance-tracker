@@ -11,10 +11,15 @@ param(
 $ErrorActionPreference = "Stop"
 
 # Configuration
-$SDK = "C:\Users\nsn\AppData\Roaming\Garmin\ConnectIQ\Sdks\connectiq-sdk-win-8.4.0-2025-12-03-5122605dc"
-$KEY = "C:\Users\nsn\code\nickknissen\developer_key"
 $DEVICE = "fr955"
-$PROJECT_DIR = "C:\Users\nsn\code\nickknissen\OpenCaffeineTracker"
+$PROJECT_DIR = (Get-Location).Path
+$SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
+$SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
+    Sort-Object -Property Name -Descending |
+    Select-Object -First 1
+$SDK = if ($SDK_DIR) { $SDK_DIR.FullName } else { $null }
+$keyDefault = Join-Path (Split-Path $PROJECT_DIR -Parent) "developer_key"
+$KEY = if ($env:CIQ_DEV_KEY) { $env:CIQ_DEV_KEY } else { $keyDefault }
 
 $JUNGLE = "$PROJECT_DIR\$Flavor.jungle"
 if (-not (Test-Path $JUNGLE)) {
@@ -31,8 +36,8 @@ if ($Flavor -eq "caffeine") {
 Write-Host "Building OpenCaffeineTracker ($Flavor)..." -ForegroundColor Cyan
 
 # Verify requirements
-if (-not (Test-Path $SDK)) {
-    Write-Host "Error: SDK not found at $SDK" -ForegroundColor Red
+if (-not $SDK) {
+    Write-Host "Error: No Connect IQ SDK found under $SDK_ROOT" -ForegroundColor Red
     exit 1
 }
 if (-not (Test-Path $KEY)) {

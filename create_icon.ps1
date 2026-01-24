@@ -44,7 +44,9 @@ $g.DrawLine($steamPen, $steamX3, $steamY, ($steamX3 - 1), ($steamY - 4))
 $g.DrawLine($steamPen, ($steamX3 - 1), ($steamY - 4), ($steamX3 + 1), ($steamY - 8))
 
 $g.Dispose()
-$bmp.Save("C:\Users\nsn\code\nickknissen\OpenCaffeineTracker\resources\drawables\launcher_icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+$projectDir = (Get-Location).Path
+$outputPath = Join-Path $projectDir "resources\drawables\launcher_icon.png"
+$bmp.Save($outputPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $bmp.Dispose()
 
 Write-Host "Coffee cup icon created successfully"

@@ -9,9 +9,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$SDK = "C:\Users\nsn\AppData\Roaming\Garmin\ConnectIQ\Sdks\connectiq-sdk-win-8.4.0-2025-12-03-5122605dc"
 $DEVICE = "fr955"
-$PROJECT_DIR = "C:\Users\nsn\code\nickknissen\OpenCaffeineTracker"
+$PROJECT_DIR = (Get-Location).Path
+$SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
+$SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
+    Sort-Object -Property Name -Descending |
+    Select-Object -First 1
+$SDK = if ($SDK_DIR) { $SDK_DIR.FullName } else { $null }
 
 if ($Flavor -eq "caffeine") {
     $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
@@ -33,11 +37,17 @@ try {
 }
 
 # Step 2: Check/Start Simulator
+$SDK_BIN = if ($SDK) { Join-Path $SDK "bin" } else { $null }
+if (-not $SDK_BIN -or -not (Test-Path $SDK_BIN)) {
+    Write-Host "Error: No Connect IQ SDK found under $SDK_ROOT" -ForegroundColor Red
+    exit 1
+}
+
 $simulator = Get-Process -Name "simulator" -ErrorAction SilentlyContinue
 
 if (-not $simulator) {
     Write-Host "Starting simulator..." -ForegroundColor Cyan
-    Start-Process "$SDK\bin\connectiq.bat"
+    Start-Process (Join-Path $SDK_BIN "connectiq.bat")
     
     # Wait for simulator to warm up
     Write-Host "Waiting for simulator..."
@@ -61,7 +71,7 @@ if (-not $simulator) {
 # Step 3: Deploy
 Write-Host "Deploying to $DEVICE..." -ForegroundColor Cyan
 try {
-    & "$SDK\bin\monkeydo.bat" $OUTPUT $DEVICE
+    & (Join-Path $SDK_BIN "monkeydo.bat") $OUTPUT $DEVICE
     Write-Host "Done! App is running in simulator." -ForegroundColor Green
 } catch {
     Write-Host "Failed to deploy: $_" -ForegroundColor Red
