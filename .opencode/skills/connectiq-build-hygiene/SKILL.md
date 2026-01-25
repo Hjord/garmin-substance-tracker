@@ -52,8 +52,8 @@ dir "$env:APPDATA\Garmin\ConnectIQ\Devices"
 Manual (only if needed):
 
 ```powershell
-monkeyc -d <deviceId> -f monkey.jungle -o bin/OpenCaffeineTracker.prg -y <keyPath>
-monkeydo bin/OpenCaffeineTracker.prg <deviceId>
+monkeyc -d <deviceId> -f monkey.jungle -o bin/GarminSubstanceTracker.prg -y <keyPath>
+monkeydo bin/GarminSubstanceTracker.prg <deviceId>
 ```
 
 ## Workflow

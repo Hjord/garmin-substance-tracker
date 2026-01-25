@@ -1,4 +1,4 @@
-# OpenCaffeineTracker - Build Script
+# GarminSubstanceTracker - Build Script
 # Usage: .\build.ps1
 # This script compiles the project without launching the simulator.
 # Useful for AI agents and CI/CD pipelines.
@@ -32,12 +32,12 @@ if (-not (Test-Path $JUNGLE)) {
 }
 
 if ($Flavor -eq "caffeine") {
-    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
+    $OUTPUT = "$PROJECT_DIR\bin\GarminSubstanceTracker.prg"
 } else {
-    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker-$Flavor.prg"
+    $OUTPUT = "$PROJECT_DIR\bin\GarminSubstanceTracker-$Flavor.prg"
 }
 
-Write-Host "Building OpenCaffeineTracker ($Flavor)..." -ForegroundColor Cyan
+Write-Host "Building GarminSubstanceTracker ($Flavor)..." -ForegroundColor Cyan
 
 # Verify requirements
 if (-not $SDK -or -not (Test-Path $SDK)) {

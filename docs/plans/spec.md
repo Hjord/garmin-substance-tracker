@@ -1,4 +1,4 @@
-# OpenCaffeineTracker - Specification
+# GarminSubstanceTracker - Specification
 
 ## Overview
 
@@ -144,7 +144,7 @@ Accessed via Menu button or long-press.
 ## File Structure
 
 ```
-OpenCaffeineTracker/
+GarminSubstanceTracker/
 ├── manifest.xml              # App manifest (permissions, devices)
 ├── resources/
 │   ├── drawables/            # Icons (coffee cup, etc.)
@@ -153,7 +153,7 @@ OpenCaffeineTracker/
 │   ├── strings/              # Localized strings
 │   └── settings/             # App settings schema
 ├── source/
-│   ├── OpenCaffeineTrackerApp.mc    # Main app entry
+│   ├── GarminSubstanceTrackerApp.mc    # Main app entry
 │   ├── CaffeineModel.mc             # Core math/data model
 │   ├── CaffeineView.mc              # Main graph view
 │   ├── CaffeineDelegate.mc          # Input handler for main view

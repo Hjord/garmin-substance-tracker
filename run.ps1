@@ -1,4 +1,4 @@
-# OpenCaffeineTracker - Run Script (User Facing)
+# GarminSubstanceTracker - Run Script (User Facing)
 # Usage: .\run.ps1
 # Builds the app (via build.ps1) and deploys it to the simulator.
 
@@ -22,9 +22,9 @@ $SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinu
 $SDK = if ($SDK_DIR) { $SDK_DIR.FullName } else { $null }
 
 if ($Flavor -eq "caffeine") {
-    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker.prg"
+    $OUTPUT = "$PROJECT_DIR\bin\GarminSubstanceTracker.prg"
 } else {
-    $OUTPUT = "$PROJECT_DIR\bin\OpenCaffeineTracker-$Flavor.prg"
+    $OUTPUT = "$PROJECT_DIR\bin\GarminSubstanceTracker-$Flavor.prg"
 }
 
 # Step 1: Build

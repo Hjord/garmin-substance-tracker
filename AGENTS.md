@@ -1,4 +1,4 @@
-# OpenCaffeineTracker - Agent Instructions
+# GarminSubstanceTracker - Agent Instructions
 
 This repository contains a Garmin Connect IQ application written in Monkey C.
 These instructions are for AI agents operating in this codebase.
@@ -25,7 +25,7 @@ The project uses PowerShell scripts for build automation.
   ```powershell
   .\build.ps1
   ```
-  This script compiles the project to `bin/OpenCaffeineTracker.prg` without launching the simulator. Useful for automated builds, testing, or CI/CD pipelines.
+  This script compiles the project to `bin/GarminSubstanceTracker.prg` without launching the simulator. Useful for automated builds, testing, or CI/CD pipelines.
 
 - **Build & Run (Simulator)**:
   ```powershell
@@ -43,12 +43,12 @@ If you need to construct a command manually (e.g., for a different device):
 
 - **Build**:
   ```bash
-  monkeyc -d fr955 -f monkey.jungle -o bin/OpenCaffeineTracker.prg -y <developer_key_path>
+  monkeyc -d fr955 -f monkey.jungle -o bin/GarminSubstanceTracker.prg -y <developer_key_path>
   ```
 
 - **Run in Simulator**:
   ```bash
-  monkeydo bin/OpenCaffeineTracker.prg fr955
+  monkeydo bin/GarminSubstanceTracker.prg fr955
   ```
 
 - **Run Unit Tests**:

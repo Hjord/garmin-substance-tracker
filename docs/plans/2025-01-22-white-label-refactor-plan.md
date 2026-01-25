@@ -7,7 +7,7 @@ Separate **tracking logic** (logging, graphing, UI flows) from **substance-speci
 Reorganize to support multiple flavors while keeping shared logic/resources in one place:
 
 ```text
-OpenCaffeineTracker/
+GarminSubstanceTracker/
 ├── source/                         # Shared logic (SubstanceModel, views/delegates)
 ├── resources/                      # Shared assets (fonts, layouts, common strings)
 └── flavors/

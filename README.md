@@ -1,8 +1,8 @@
-# OpenCaffeineTracker
+# GarminSubstanceTracker
 
 > **A modular, privacy-focused substance tracker for Garmin devices.**
 
-OpenCaffeineTracker is a generic pharmacokinetic tracking engine for Garmin Connect IQ. While primarily designed for **Caffeine**, its flexible architecture supports multiple "flavors," allowing it to model different substances with distinct decay profiles (e.g., **Alcohol**).
+GarminSubstanceTracker is a generic pharmacokinetic tracking engine for Garmin Connect IQ. While primarily designed for **Caffeine**, its flexible architecture supports multiple "flavors," allowing it to model different substances with distinct decay profiles (e.g., **Alcohol**).
 
 It runs entirely on-device, respecting user privacy while providing advanced metabolic modeling, historical logging, and real-time visualization.
 
