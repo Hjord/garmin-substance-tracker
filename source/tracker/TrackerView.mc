@@ -20,11 +20,20 @@ class TrackerView extends WatchUi.View {
     private var _cachedStartTime = 0;
     private var _cachedEndTime = 0;
     
-    //! Graph drawing constants
-    private const GRAPH_MARGIN_TOP = 75;
-    private const GRAPH_MARGIN_BOTTOM = 60;
-    private const GRAPH_MARGIN_LEFT = 35;
-    private const GRAPH_MARGIN_RIGHT = 10;
+    //! Graph layout base constants (tuned for 260x260)
+    private const BASE_SCREEN_SIZE = 260;
+    private const BASE_HEADER_TOP = 25;
+    private const BASE_GRAPH_MARGIN_TOP = 75;
+    private const BASE_GRAPH_MARGIN_BOTTOM = 60;
+    private const BASE_GRAPH_MARGIN_LEFT = 35;
+    private const BASE_GRAPH_MARGIN_RIGHT = 10;
+    private const BASE_AXIS_LABEL_OFFSET = 5;
+    private const BASE_LABEL_PADDING = 8;
+    private const BASE_LABEL_INSET = 2;
+    private const BASE_HEADER_GRAPH_GAP = 10;
+    private const BASE_EDGE_PADDING = 8;
+    private const MIN_LAYOUT_SCALE = 0.85;
+    private const MAX_LAYOUT_SCALE = 1.8;
     
     //! Colors
     private const COLOR_BACKGROUND = Graphics.COLOR_BLACK;
@@ -88,21 +97,23 @@ class TrackerView extends WatchUi.View {
         dc.setColor(COLOR_BACKGROUND, COLOR_BACKGROUND);
         dc.clear();
         
+        var layout = buildLayout(dc, width, height);
+
         // Draw header info
-        drawHeader(dc, width);
+        drawHeader(dc, width, layout);
         
         // Draw the graph
-        drawGraph(dc, width, height);
+        drawGraph(dc, width, height, layout);
     }
 
     //! Draw header text with current level and projection
-    private function drawHeader(dc, width) {
+    private function drawHeader(dc, width, layout) {
         var currentLevel = _model.getCurrentLevel();
         var levelText = Config.SUBSTANCE_NAME + " " + _model.formatLevel(currentLevel);
         
         // Current level
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, 25, Graphics.FONT_XTINY, levelText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width / 2, layout["headerLine1Y"], Graphics.FONT_XTINY, levelText, Graphics.TEXT_JUSTIFY_CENTER);
         
         // Sleep safe projection
         var sleepSafeTime = _model.getSleepSafeTime();
@@ -118,16 +129,16 @@ class TrackerView extends WatchUi.View {
                 info.hour.format("%02d") + ":" + info.min.format("%02d");
         }
         
-        dc.drawText(width / 2, 50, Graphics.FONT_XTINY, projectionText, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(width / 2, layout["headerLine2Y"], Graphics.FONT_XTINY, projectionText, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
     //! Draw the main caffeine graph
-    private function drawGraph(dc, width, height) {
+    private function drawGraph(dc, width, height, layout) {
         // Calculate graph bounds
-        var graphLeft = GRAPH_MARGIN_LEFT;
-        var graphRight = width - GRAPH_MARGIN_RIGHT;
-        var graphTop = GRAPH_MARGIN_TOP;
-        var graphBottom = height - GRAPH_MARGIN_BOTTOM;
+        var graphLeft = layout["graphLeft"];
+        var graphRight = layout["graphRight"];
+        var graphTop = layout["graphTop"];
+        var graphBottom = layout["graphBottom"];
         var graphWidth = graphRight - graphLeft;
         var graphHeight = graphBottom - graphTop;
         
@@ -169,10 +180,10 @@ class TrackerView extends WatchUi.View {
         drawGrid(dc, graphLeft, graphTop, graphRight, graphBottom);
         
         // Draw threshold lines
-        drawThresholdLines(dc, graphLeft, graphRight, graphTop, graphBottom, maxY);
+        drawThresholdLines(dc, graphLeft, graphRight, graphTop, graphBottom, maxY, layout["labelInset"]);
         
         // Draw X-axis labels
-        drawXAxisLabels(dc, graphLeft, graphRight, graphBottom, startTime);
+        drawXAxisLabels(dc, graphLeft, graphRight, graphBottom, startTime, layout["axisLabelOffset"]);
         
         // Draw the caffeine curve
         drawLevelCurve(dc, graphLeft, graphTop, graphWidth, graphHeight, startTime, endTime, nowTime, maxY);
@@ -183,6 +194,87 @@ class TrackerView extends WatchUi.View {
             dc.setColor(COLOR_NOW_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(nowX, graphTop, nowX, graphBottom);
         }
+    }
+
+    //! Build layout metrics based on current screen size
+    private function buildLayout(dc, width, height) {
+        var layout = {};
+        var minDim = width;
+        if (height < minDim) {
+            minDim = height;
+        }
+
+        var scale = minDim.toFloat() / BASE_SCREEN_SIZE.toFloat();
+        if (scale < MIN_LAYOUT_SCALE) {
+            scale = MIN_LAYOUT_SCALE;
+        }
+        if (scale > MAX_LAYOUT_SCALE) {
+            scale = MAX_LAYOUT_SCALE;
+        }
+
+        var headerFont = Graphics.FONT_XTINY;
+        var headerHeight = dc.getFontHeight(headerFont);
+        var headerTop = (BASE_HEADER_TOP * scale).toNumber();
+        var headerGap = (headerHeight * 0.5).toNumber();
+        var headerLine1Y = headerTop;
+        var headerLine2Y = headerLine1Y + headerHeight + headerGap;
+
+        var graphTop = (BASE_GRAPH_MARGIN_TOP * scale).toNumber();
+        var minGraphTop = headerLine2Y + headerHeight + (BASE_HEADER_GRAPH_GAP * scale).toNumber();
+        if (graphTop < minGraphTop) {
+            graphTop = minGraphTop;
+        }
+
+        var labelFont = Graphics.FONT_XTINY;
+        var labelHeight = dc.getFontHeight(labelFont);
+        var axisLabelOffset = (BASE_AXIS_LABEL_OFFSET * scale).toNumber();
+        var bottomMargin = (BASE_GRAPH_MARGIN_BOTTOM * scale).toNumber();
+        var minBottomMargin = labelHeight + axisLabelOffset + (BASE_EDGE_PADDING * scale).toNumber();
+        if (bottomMargin < minBottomMargin) {
+            bottomMargin = minBottomMargin;
+        }
+        var graphBottom = height - bottomMargin;
+
+        var leftMargin = (BASE_GRAPH_MARGIN_LEFT * scale).toNumber();
+        var maxLabelWidth = dc.getTextWidthInPixels("Max", labelFont);
+        var optLabelWidth = dc.getTextWidthInPixels("Opt", labelFont);
+        var thresholdLabel = Config.THRESHOLD_LABEL;
+        if (thresholdLabel == null) {
+            thresholdLabel = "";
+        }
+        var thresholdLabelWidth = dc.getTextWidthInPixels(thresholdLabel, labelFont);
+        var widestLabel = maxLabelWidth;
+        if (optLabelWidth > widestLabel) {
+            widestLabel = optLabelWidth;
+        }
+        if (thresholdLabelWidth > widestLabel) {
+            widestLabel = thresholdLabelWidth;
+        }
+        var labelPadding = (BASE_LABEL_PADDING * scale).toNumber();
+        var minLeftMargin = widestLabel + labelPadding;
+        if (leftMargin < minLeftMargin) {
+            leftMargin = minLeftMargin;
+        }
+
+        var rightMargin = (BASE_GRAPH_MARGIN_RIGHT * scale).toNumber();
+        var graphRight = width - rightMargin;
+        if (graphRight <= leftMargin + 10) {
+            graphRight = leftMargin + 10;
+        }
+        if (graphBottom <= graphTop + 10) {
+            graphBottom = graphTop + 10;
+        }
+
+        layout["headerLine1Y"] = headerLine1Y;
+        layout["headerLine2Y"] = headerLine2Y;
+        layout["graphLeft"] = leftMargin;
+        layout["graphRight"] = graphRight;
+        layout["graphTop"] = graphTop;
+        layout["graphBottom"] = graphBottom;
+        layout["axisLabelOffset"] = axisLabelOffset;
+        layout["labelInset"] = (BASE_LABEL_INSET * scale).toNumber();
+
+        return layout;
     }
 
     //! Draw grid lines
@@ -199,7 +291,7 @@ class TrackerView extends WatchUi.View {
     }
 
     //! Draw threshold reference lines
-    private function drawThresholdLines(dc, left, right, top, bottom, maxY) {
+    private function drawThresholdLines(dc, left, right, top, bottom, maxY, labelInset) {
         var graphHeight = bottom - top;
         
         // Max threshold line (red)
@@ -208,7 +300,7 @@ class TrackerView extends WatchUi.View {
         if (maxY_pos >= top && maxY_pos <= bottom) {
             dc.setColor(COLOR_MAX_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, maxY_pos, right, maxY_pos);
-            dc.drawText(left - 2, maxY_pos, Graphics.FONT_XTINY, "Max", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(left - labelInset, maxY_pos, Graphics.FONT_XTINY, "Max", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
         
         // Optimal threshold line (blue) - skip for alcohol flavor
@@ -218,7 +310,7 @@ class TrackerView extends WatchUi.View {
             if (optY_pos >= top && optY_pos <= bottom) {
                 dc.setColor(COLOR_OPTIMAL_LINE, Graphics.COLOR_TRANSPARENT);
                 dc.drawLine(left, optY_pos, right, optY_pos);
-                dc.drawText(left - 2, optY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                dc.drawText(left - labelInset, optY_pos, Graphics.FONT_XTINY, "Opt", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             }
         }
         
@@ -229,12 +321,12 @@ class TrackerView extends WatchUi.View {
             dc.setColor(COLOR_OPT_LINE, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(left, sleepY_pos, right, sleepY_pos);
             var label = Config.THRESHOLD_LABEL;
-            dc.drawText(left - 2, sleepY_pos, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.drawText(left - labelInset, sleepY_pos, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
     //! Draw X-axis time labels
-    private function drawXAxisLabels(dc, left, right, bottom, startTime) {
+    private function drawXAxisLabels(dc, left, right, bottom, startTime, axisLabelOffset) {
         dc.setColor(COLOR_TEXT, Graphics.COLOR_TRANSPARENT);
         
         var graphWidth = right - left;
@@ -244,7 +336,7 @@ class TrackerView extends WatchUi.View {
         for (var i = 0; i <= 6; i++) {
             var x = left + (graphWidth * i / 6);
             var h = (startHour + i * 4) % 24;
-            dc.drawText(x, bottom + 5, Graphics.FONT_XTINY, h.toString(), Graphics.TEXT_JUSTIFY_CENTER);
+            dc.drawText(x, bottom + axisLabelOffset, Graphics.FONT_XTINY, h.toString(), Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
