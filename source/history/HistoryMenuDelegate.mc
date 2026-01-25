@@ -1,4 +1,5 @@
 using Toybox.WatchUi;
+using Toybox.Lang;
 
 //! Delegate for history menu
 class HistoryMenuDelegate extends WatchUi.Menu2InputDelegate {
@@ -11,7 +12,12 @@ class HistoryMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item) {
         var index = item.getId(); // This is the index in the _logs array
-        
+
+        // Guard: Don't allow deleting the "No entries" placeholder
+        if (index == :none || !(index instanceof Lang.Number)) {
+            return;
+        }
+
         // Show confirmation
         var dialog = new WatchUi.Confirmation("Delete entry?");
         WatchUi.pushView(dialog, new DeleteEntryConfirmationDelegate(_model, index), WatchUi.SLIDE_UP);

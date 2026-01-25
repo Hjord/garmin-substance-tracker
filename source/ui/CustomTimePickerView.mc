@@ -80,7 +80,6 @@ class CustomTimePickerView extends WatchUi.View {
         if (_editMode == 0) {
             _hour = (_hour + 1) % 24;
         } else {
-            _minute = (_minute + 5) % 60; // 5 minute steps for speed? Or 1? Let's do 1 for precision, maybe 5 for speed. 1 is safer.
             _minute = (_minute + 1) % 60;
         }
         WatchUi.requestUpdate();
