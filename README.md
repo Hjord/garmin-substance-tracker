@@ -33,6 +33,60 @@ The `monkey.jungle` file dynamically includes the correct flavor paths based on 
     -   `getDrinkAmount()`: Normalizes inputs (e.g., converting "Espresso" to 64mg, or "Beer" to standard drink units).
 -   **`flavors/*/Config.mc`**: Defines the substance constants (Half-life defaults, decay mode, drink menu presets, UI colors).
 
+## Algorithms
+
+### Caffeine (exponential half-life)
+- Each intake log stores dose in mg.
+- Remaining amount after `t` hours:
+  ```text
+  remaining = dose * 0.5 ^ (t / halfLifeHours)
+  ```
+- Total level at time `t` is the sum of `remaining` for all logs.
+- If concentration display is enabled:
+  ```text
+  concentration_mg_per_l = total_mg / (weightKg * volumeOfDistribution)
+  ```
+
+### Alcohol (Widmark + linear elimination)
+- Convert drink volume/ABV to grams of ethanol:
+  ```text
+  grams = volumeCl * 10 * (abv / 100) * ethanolDensity
+  ```
+- Convert to BAC in permille using Widmark:
+  ```text
+  dose_permille = grams / (r * weightKg)
+  ```
+- Linear elimination over time:
+  ```text
+  remaining = max(0, dose_permille - eliminationRatePerHour * t)
+  ```
+- Total BAC is the sum of `remaining` for all logs.
+
+### Defaults
+
+#### Caffeine flavor
+
+| Constant | Config constant | Value |
+| --- | --- | --- |
+| halfLifeHours | `DEFAULT_HALF_LIFE` | 5.0 hours |
+| volumeOfDistribution | `VOLUME_OF_DISTRIBUTION` | 0.6 L/kg |
+| defaultWeight | `DEFAULT_WEIGHT` | 70 kg |
+| sleepThreshold | `DEFAULT_SLEEP_THRESHOLD` | 0.5 mg/L |
+| optimalThreshold | `DEFAULT_OPTIMAL_THRESHOLD` | 200 mg |
+| maxThreshold | `DEFAULT_MAX_THRESHOLD` | 400 mg |
+
+#### Alcohol flavor
+
+| Constant | Config constant | Value |
+| --- | --- | --- |
+| ethanolDensity | `ETHANOL_DENSITY_G_PER_ML` | 0.789 g/ml |
+| r | `DEFAULT_WIDMARK_R` | 0.68 |
+| eliminationRatePerHour | `DEFAULT_ELIMINATION_RATE` | 0.15 permille/hour |
+| defaultWeight | `DEFAULT_WEIGHT` | 70 kg |
+| sleepThreshold | `DEFAULT_SLEEP_THRESHOLD` | 0.5 permille |
+| optimalThreshold | `DEFAULT_OPTIMAL_THRESHOLD` | 0.3 permille |
+| maxThreshold | `DEFAULT_MAX_THRESHOLD` | 1.0 permille |
+
 ## 💻 Development Setup
 
 ### Prerequisites
