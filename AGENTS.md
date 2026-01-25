@@ -24,12 +24,16 @@ The project uses PowerShell scripts for build automation.
 - **Build Only (Agents/CI)**:
   ```powershell
   .\build.ps1
+  .\build.ps1 -Device venu3s
+  .\build.ps1 -Device epix2
   ```
   This script compiles the project to `bin/GarminSubstanceTracker.prg` without launching the simulator. Useful for automated builds, testing, or CI/CD pipelines.
 
 - **Build & Run (Simulator)**:
   ```powershell
   .\run.ps1
+  .\run.ps1 -Device venu3s
+  .\run.ps1 -Device epix2
   ```
   This script:
   1. Compiles the project using `monkeyc` (via `build.ps1`).

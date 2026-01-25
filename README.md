@@ -47,6 +47,8 @@ This project uses **PowerShell** scripts to abstract the complexity of `monkeyc`
 Compiles the app and pushes it to the simulator.
 ```powershell
 .\run.ps1
+.\run.ps1 -Device venu3s
+.\run.ps1 -Device epix2
 ```
 *By default, this builds the **Caffeine** flavor.*
 
@@ -54,6 +56,8 @@ Compiles the app and pushes it to the simulator.
 Compiles the `.prg` binary to `bin/`. Useful for CI/CD or release packaging.
 ```powershell
 .\build.ps1
+.\build.ps1 -Device venu3s
+.\build.ps1 -Device epix2
 ```
 
 ### Building Different Flavors

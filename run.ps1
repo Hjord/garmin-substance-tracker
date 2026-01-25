@@ -1,10 +1,11 @@
 # GarminSubstanceTracker - Run Script (User Facing)
-# Usage: .\run.ps1
+# Usage: .\run.ps1 [-Flavor caffeine|alcohol] [-Device fr955]
 # Builds the app (via build.ps1) and deploys it to the simulator.
 
 param(
     [ValidateSet("caffeine", "alcohol")]
-    [string]$Flavor = "caffeine"
+    [string]$Flavor = "caffeine",
+    [string]$Device = "fr955"
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,7 +14,6 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
     $PSNativeCommandUseErrorActionPreference = $true
 }
 
-$DEVICE = "fr955"
 $PROJECT_DIR = (Get-Location).Path
 $SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
 $SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
@@ -30,7 +30,7 @@ if ($Flavor -eq "caffeine") {
 # Step 1: Build
 Write-Host "Calling build script..." -ForegroundColor Cyan
 try {
-    & "$PROJECT_DIR\build.ps1" -Flavor $Flavor
+    & "$PROJECT_DIR\build.ps1" -Flavor $Flavor -Device $Device
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build failed. Aborting run." -ForegroundColor Red
         exit $LASTEXITCODE
@@ -73,9 +73,9 @@ if (-not $simulator) {
 }
 
 # Step 3: Deploy
-Write-Host "Deploying to $DEVICE..." -ForegroundColor Cyan
+Write-Host "Deploying to $Device..." -ForegroundColor Cyan
 try {
-    & (Join-Path $SDK_BIN "monkeydo.bat") $OUTPUT $DEVICE
+    & (Join-Path $SDK_BIN "monkeydo.bat") $OUTPUT $Device
     Write-Host "Done! App is running in simulator." -ForegroundColor Green
 } catch {
     Write-Host "Failed to deploy: $_" -ForegroundColor Red

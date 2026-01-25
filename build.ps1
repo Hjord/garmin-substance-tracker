@@ -1,11 +1,12 @@
 # GarminSubstanceTracker - Build Script
-# Usage: .\build.ps1
+# Usage: .\build.ps1 [-Flavor caffeine|alcohol] [-Device fr955]
 # This script compiles the project without launching the simulator.
 # Useful for AI agents and CI/CD pipelines.
 
 param(
     [ValidateSet("caffeine", "alcohol")]
-    [string]$Flavor = "caffeine"
+    [string]$Flavor = "caffeine",
+    [string]$Device = "fr955"
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,7 +16,6 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
 }
 
 # Configuration
-$DEVICE = "fr955"
 $PROJECT_DIR = (Get-Location).Path
 $SDK_ROOT = Join-Path $env:APPDATA "Garmin\ConnectIQ\Sdks"
 $SDK_DIR = Get-ChildItem -Path $SDK_ROOT -Directory -ErrorAction SilentlyContinue |
@@ -57,7 +57,7 @@ if (-not (Test-Path $binDir)) {
 
 # Build the app
 $buildArgs = @(
-    "-d", $DEVICE,
+    "-d", $Device,
     "-f", $JUNGLE,
     "-o", $OUTPUT,
     "-y", $KEY
