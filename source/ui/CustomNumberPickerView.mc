@@ -10,6 +10,8 @@ class CustomNumberPickerView extends WatchUi.View {
     private var _max;
     private var _step;
     private var _title;
+    private var _lastPressTime;
+    private var _consecutiveFastPresses;
 
     function initialize(initial, min, max, step, title) {
         View.initialize();
@@ -18,6 +20,8 @@ class CustomNumberPickerView extends WatchUi.View {
         _max = max;
         _step = step;
         _title = title;
+        _lastPressTime = 0;
+        _consecutiveFastPresses = 0;
     }
 
     function onUpdate(dc) {
@@ -52,21 +56,47 @@ class CustomNumberPickerView extends WatchUi.View {
         ]);
     }
     
-    function increment() {
-        if (_currentValue + _step <= _max) {
-            _currentValue += _step;
+    //! Check if this is a fast/held press and return step multiplier
+    private function getStepMultiplier() {
+        var now = System.getTimer();
+        var timeSinceLastPress = now - _lastPressTime;
+
+        // If pressed within 500ms, it's a fast/held press
+        if (timeSinceLastPress < 500 && _lastPressTime != 0) {
+            _consecutiveFastPresses += 1;
         } else {
-            _currentValue = _min; // Wrap around? Or clamp? Let's clamp.
-            // _currentValue = _max;
+            _consecutiveFastPresses = 0;
+        }
+
+        _lastPressTime = now;
+
+        // After 2 fast presses, multiply step by 5
+        if (_consecutiveFastPresses >= 2) {
+            return 5;
+        }
+        return 1;
+    }
+
+    function increment() {
+        var multiplier = getStepMultiplier();
+        var effectiveStep = _step * multiplier;
+
+        if (_currentValue + effectiveStep <= _max) {
+            _currentValue += effectiveStep;
+        } else {
+            _currentValue = _max; // Clamp to max
         }
         WatchUi.requestUpdate();
     }
-    
+
     function decrement() {
-        if (_currentValue - _step >= _min) {
-            _currentValue -= _step;
+        var multiplier = getStepMultiplier();
+        var effectiveStep = _step * multiplier;
+
+        if (_currentValue - effectiveStep >= _min) {
+            _currentValue -= effectiveStep;
         } else {
-            // _currentValue = _min;
+            _currentValue = _min; // Clamp to min
         }
         WatchUi.requestUpdate();
     }

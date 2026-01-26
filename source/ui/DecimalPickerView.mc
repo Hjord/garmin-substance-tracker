@@ -10,18 +10,20 @@ class DecimalPickerView extends WatchUi.View {
     private var _editMode; // 0 = Integer, 1 = Decimal
     private var _title;
     private var _maxInt;
+    private var _lastPressTime;
+    private var _consecutiveFastPresses;
 
     function initialize(initialValue, title, maxInt) {
         View.initialize();
         _title = title;
 
-        // Optional max integer part (default 3 => max 3.9)
+        // Optional max integer part (default 999 => effectively unlimited for practical use)
         if (maxInt == null) {
-            _maxInt = 3;
+            _maxInt = 999;
         } else {
             _maxInt = maxInt;
         }
-        
+
         // Clamp to 0.0 - (_maxInt + 0.9), but never exceed _maxInt if _decPart would push past it
         var val = initialValue;
         var maxVal = _maxInt.toFloat() + 0.9;
@@ -44,8 +46,10 @@ class DecimalPickerView extends WatchUi.View {
         } else if (_intPart == _maxInt && _decPart > 0) {
             _decPart = 0;
         }
-        
+
         _editMode = 0;
+        _lastPressTime = 0;
+        _consecutiveFastPresses = 0;
     }
 
     function onUpdate(dc) {
@@ -64,36 +68,66 @@ class DecimalPickerView extends WatchUi.View {
         var font = Graphics.FONT_NUMBER_HOT;
         var dotWidth = dc.getTextWidthInPixels(".", font);
         var numWidth = dc.getTextWidthInPixels("0", font);
-        
-        var totalWidth = (numWidth * 2) + dotWidth + 10;
-        var startX = (width - totalWidth) / 2;
         var centerY = height / 2;
-        
-        // Int Part
+
+        // Calculate positions for right-aligned integer
+        var dotX = width / 2;
+        var decX = dotX + dotWidth + 5 + numWidth/2;
+
+        // Int Part - right aligned to dot position
         var intColor = (_editMode == 0) ? Graphics.COLOR_GREEN : Graphics.COLOR_WHITE;
         dc.setColor(intColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(startX + numWidth/2, centerY, font, _intPart.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        
+        dc.drawText(dotX - 5, centerY, font, _intPart.format("%d"), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+
         // Dot
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(startX + numWidth + 5 + dotWidth/2, centerY, font, ".", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        
+        dc.drawText(dotX, centerY, font, ".", Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+
         // Dec Part
         var decColor = (_editMode == 1) ? Graphics.COLOR_GREEN : Graphics.COLOR_WHITE;
         dc.setColor(decColor, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(startX + numWidth + 5 + dotWidth + 5 + numWidth/2, centerY, font, _decPart.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        
-        // Arrows
+        dc.drawText(decX, centerY, font, _decPart.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+
+        // Arrows - position based on edit mode
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        var arrowX = (_editMode == 0) ? (startX + numWidth/2) : (startX + numWidth + 5 + dotWidth + 5 + numWidth/2);
+        var arrowX = (_editMode == 0) ? (dotX - 5 - numWidth/2) : decX;
         
         dc.fillPolygon([[arrowX, centerY - 40], [arrowX - 5, centerY - 35], [arrowX + 5, centerY - 35]]);
         dc.fillPolygon([[arrowX, centerY + 40], [arrowX - 5, centerY + 35], [arrowX + 5, centerY + 35]]);
     }
     
+    //! Check if this is a fast/held press and return step size
+    private function getStepMultiplier() {
+        var now = System.getTimer();
+        var timeSinceLastPress = now - _lastPressTime;
+
+        // If pressed within 500ms, it's a fast/held press
+        if (timeSinceLastPress < 500 && _lastPressTime != 0) {
+            _consecutiveFastPresses += 1;
+        } else {
+            _consecutiveFastPresses = 0;
+        }
+
+        _lastPressTime = now;
+
+        // After 2 fast presses, jump by 5
+        if (_consecutiveFastPresses >= 2) {
+            return 5;
+        }
+        return 1;
+    }
+
     function increment() {
+        var step = getStepMultiplier();
+
         if (_editMode == 0) {
-            _intPart = (_intPart + 1) % (_maxInt + 1); // 0.._maxInt
+            // Integer part - apply step multiplier
+            var newVal = _intPart + step;
+            if (newVal > _maxInt) {
+                _intPart = _maxInt;
+            } else {
+                _intPart = newVal;
+            }
             if (_intPart == _maxInt) {
                 _decPart = 0;
             }
@@ -106,11 +140,14 @@ class DecimalPickerView extends WatchUi.View {
         }
         WatchUi.requestUpdate();
     }
-    
+
     function decrement() {
+        var step = getStepMultiplier();
+
         if (_editMode == 0) {
-            _intPart = (_intPart - 1);
-            if (_intPart < 0) { _intPart = _maxInt; }
+            // Integer part - apply step multiplier
+            _intPart = _intPart - step;
+            if (_intPart < 0) { _intPart = 0; }
             if (_intPart > _maxInt) { _intPart = _maxInt; }
             if (_intPart == _maxInt) { _decPart = 0; }
         } else {
