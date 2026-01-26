@@ -114,6 +114,16 @@ Compiles the `.prg` binary to `bin/`. Useful for CI/CD or release packaging.
 .\build.ps1 -Device epix2
 ```
 
+**3. Deploy to Physical Device**
+Builds the app and copies it to your connected Garmin watch.
+```powershell
+.\deploy.ps1
+.\deploy.ps1 -Device fr955
+.\deploy.ps1 -Flavor alcohol -Device epix2
+```
+The script automatically detects your connected watch and copies the `.prg` file to `GARMIN\Apps`.
+Works with both USB mass storage and MTP (Media Transfer Protocol) devices.
+
 ### Building Different Flavors
 To build a specific flavor (e.g., Alcohol), you currently need to modify the `monkey.jungle` or use the command line manually. The `monkey.jungle` is set up with "barrel" like paths:
 
