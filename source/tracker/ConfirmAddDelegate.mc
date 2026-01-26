@@ -102,8 +102,6 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
         addSubstance();
     }
 
-    private var _popCount = 0;
-
     private function addSubstance() {
         _model.addEntry(_timestamp.value(), _amount, _name);
 
@@ -111,31 +109,11 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
             Attention.vibrate([new Attention.VibeProfile(50, 100)]);
         }
 
-        // Use sequenced popView calls to avoid view stack corruption
-        _popCount = 3;
-        popNextView();
-    }
-
-    //! Sequentially pop views to avoid undefined behavior from rapid consecutive pops
-    function popNextView() as Void {
-        if (_popCount <= 0) {
-            WatchUi.requestUpdate();
-            return;
-        }
-
-        _popCount -= 1;
-        if (_popCount == 0) {
-            WatchUi.popView(WatchUi.SLIDE_DOWN);
-        } else {
-            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        }
-
-        // Schedule next pop with small delay
-        if (_popCount > 0) {
-            var timer = new Timer.Timer();
-            timer.start(method(:popNextView), 50, false);
-        } else {
-            WatchUi.requestUpdate();
-        }
+        // Pop all views back to tracker in one smooth operation
+        // Pop confirm menu and add menu immediately, then animate to tracker
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); // Pop confirm menu
+        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE); // Pop add menu
+        WatchUi.popView(WatchUi.SLIDE_DOWN);      // Animate back to tracker
+        WatchUi.requestUpdate();
     }
 }
