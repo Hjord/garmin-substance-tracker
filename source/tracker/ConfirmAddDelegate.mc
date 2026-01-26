@@ -80,23 +80,24 @@ class ConfirmAddDelegate extends WatchUi.Menu2InputDelegate {
     function setTime(hour, minute) {
         var now = Time.now();
         var info = Gregorian.info(now, Time.FORMAT_SHORT);
-        
-        var pickedMoment = Gregorian.moment({
-            :year => info.year,
-            :month => info.month,
-            :day => info.day,
-            :hour => hour,
-            :minute => minute,
-            :second => 0
-        });
-        
-        // Adjust for yesterday if needed
+
+        // Calculate seconds since midnight for both current and picked times
+        var currentSecondsToday = info.hour * 3600 + info.min * 60 + info.sec;
+        var pickedSecondsToday = hour * 3600 + minute * 60;
+
+        // Calculate the time difference
+        var diff = pickedSecondsToday - currentSecondsToday;
+
+        // Create the picked moment by adjusting from now
+        var pickedMoment = now.add(new Time.Duration(diff));
+
+        // Adjust for yesterday if needed (if picked time is in future, assume yesterday)
         if (pickedMoment.compare(now) > 0) {
             pickedMoment = pickedMoment.subtract(new Time.Duration(24 * 3600));
         }
-        
+
         _timestamp = pickedMoment;
-        
+
         // Immediately add caffeine and exit
         addSubstance();
     }
