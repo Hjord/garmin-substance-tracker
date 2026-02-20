@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Alcohol Tracker</string>
+    <string name="substance_label">Alcohol</string>
+</resources>
