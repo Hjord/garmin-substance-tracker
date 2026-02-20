@@ -1,3 +1,0 @@
-project.manifest = flavors/alcohol/manifest.xml
-base.sourcePath = flavors/alcohol/source;source
-base.resourcePath = resources;flavors/alcohol/resources
